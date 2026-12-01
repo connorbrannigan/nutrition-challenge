@@ -36,6 +36,9 @@ paths:
     post:
       tags: [auth]
       operationId: signIn
+      # Per source address. Generous because a whole gym may share one Wi-Fi address; the
+      # per-account lockout (5 failures) is the main defence (FR-017).
+      x-fastify-config: { rateLimit: { max: 100, timeWindow: 900000 } }
       security: []
       description: FR-015, FR-016, FR-017. Sets the session cookie.
       requestBody:
@@ -71,6 +74,7 @@ paths:
       operationId: signOut
       description: FR-015. Ends the current session and clears the cookie.
       responses:
+        '401': { $ref: '#/components/responses/Unauthenticated' }
         '204': { description: Signed out. }
 
   /v1/auth/password-reset-requests:
@@ -90,7 +94,7 @@ paths:
               properties:
                 email: { $ref: '#/components/schemas/Email' }
       responses:
-        '202': { description: If the account exists, a reset link has been sent. }
+        '202': { description: 'If the account exists, a reset link has been sent.' }
         '400': { $ref: '#/components/responses/ValidationError' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
@@ -177,6 +181,7 @@ paths:
               properties:
                 gymId: { type: string, format: uuid }
       responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
         '204': { description: Saved. }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -274,6 +279,7 @@ paths:
               properties:
                 password: { type: string, minLength: 1, maxLength: 1024 }
       responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
         '204': { description: Account deleted. }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403':
@@ -295,6 +301,7 @@ paths:
       operationId: leaveGym
       description: FR-044. Participants only; admins get 409 (code `ADMIN_CANNOT_LEAVE`).
       responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
         '204': { description: Left the gym. }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -312,6 +319,7 @@ paths:
       operationId: acceptInvitationInApp
       description: FR-010. Accept a pending invitation to the signed-in person's email.
       responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
         '204': { description: Joined the gym. }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -324,6 +332,7 @@ paths:
       operationId: declineInvitationInApp
       description: FR-010. Decline a pending invitation to the signed-in person's email.
       responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
         '204': { description: Declined. }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -338,6 +347,7 @@ paths:
       security: []
       description: FR-009, FR-010, FR-011. What the invitation is for, so the page can show the right form.
       responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
         '200':
           description: A pending, unexpired invitation.
           content:
@@ -360,7 +370,7 @@ paths:
     post:
       tags: [invitations]
       operationId: acceptInvitation
-      security: [{}, { sessionCookie: [] }, { bearerToken: [] }]
+      security: [{ sessionCookie: [] }, { bearerToken: [] }, {}] # anonymous last: signed-in callers are recognised
       description: >-
         FR-009, FR-010. New invitee: send firstName, lastName, password; the account is created
         (email confirmed by the link) and signed in. Existing account: must be signed in as the
@@ -407,6 +417,7 @@ paths:
       security: []
       description: FR-010.
       responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
         '204': { description: Declined. }
         '404': { $ref: '#/components/responses/NotFound' }
 
@@ -420,6 +431,7 @@ paths:
       security: []
       description: FR-035, FR-042. Invalid, disabled, replaced or inactive-gym links all return 404.
       responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
         '200':
           description: An active join link.
           content:
@@ -470,6 +482,7 @@ paths:
       operationId: requestToJoin
       description: FR-038, FR-041. Signed-in person requests to join the link's gym.
       responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
         '201':
           description: Request created and pending.
           content:
@@ -493,6 +506,7 @@ paths:
       operationId: listMembers
       description: FR-009, FR-031. Admins only.
       responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
         '200':
           description: Members of this gym.
           content:
@@ -512,6 +526,7 @@ paths:
       operationId: getMember
       description: FR-031, US6-5. Read-only view of a member's profile.
       responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
         '200':
           description: The member.
           content:
@@ -534,6 +549,7 @@ paths:
               properties:
                 role: { $ref: '#/components/schemas/GymRole' }
       responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
         '200':
           description: Updated member.
           content:
@@ -551,6 +567,7 @@ paths:
       operationId: removeMember
       description: FR-009, FR-012, FR-044. Admins cannot remove themselves.
       responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
         '204': { description: Removed. }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -568,6 +585,7 @@ paths:
       operationId: listInvitations
       description: FR-009, FR-011. Shows email and status only, never the invitee's profile (FR-010).
       responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
         '200':
           description: Invitations for this gym.
           content:
@@ -621,6 +639,7 @@ paths:
       operationId: resendInvitation
       description: FR-011. New link and new 7-day expiry; the old link stops working.
       responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
         '200':
           description: Resent.
           content:
@@ -638,6 +657,7 @@ paths:
       operationId: revokeInvitation
       description: FR-009.
       responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
         '204': { description: Revoked. }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -650,6 +670,7 @@ paths:
       operationId: getGymJoinLink
       description: FR-036. Whether a link is active. The link itself is shown only when created.
       responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
         '200':
           description: Join link status.
           content:
@@ -667,6 +688,7 @@ paths:
       operationId: createGymJoinLink
       description: FR-036, FR-042. Turns the link on, or replaces the current one (old link stops working).
       responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
         '201':
           description: New active link.
           content:
@@ -684,6 +706,7 @@ paths:
       operationId: disableGymJoinLink
       description: FR-036.
       responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
         '204': { description: Turned off. }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -696,6 +719,7 @@ paths:
       operationId: listJoinRequests
       description: FR-040. Pending requests from confirmed accounts only.
       responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
         '200':
           description: Pending join requests.
           content:
@@ -715,6 +739,7 @@ paths:
       operationId: approveJoinRequest
       description: FR-039. Creates a participant membership and emails the requester.
       responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
         '204': { description: Approved. }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -728,6 +753,7 @@ paths:
       operationId: rejectJoinRequest
       description: FR-039. No email is sent.
       responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
         '204': { description: Rejected. }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -871,6 +897,7 @@ paths:
               properties:
                 email: { $ref: '#/components/schemas/Email' }
       responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
         '201':
           description: Added.
           content:
@@ -888,6 +915,7 @@ paths:
       operationId: removeOrchestrator
       description: FR-013. The last orchestrator cannot be removed.
       responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
         '204': { description: Removed. }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }

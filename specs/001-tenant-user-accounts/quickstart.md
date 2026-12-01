@@ -59,7 +59,7 @@ docker run --rm hello-world   # prints "Hello from Docker!"
 ```bash
 npm install
 cp .env.example .env              # local defaults; no real secrets
-npm run db:up                     # PostgreSQL 17 on :5432, Mailpit on :1025 (SMTP) / :8025 (web inbox)
+npm run db:up                     # PostgreSQL 17 on :5433, Mailpit on :1025 (SMTP) / :8025 (web inbox)
 npm run db:migrate --workspace apps/api
 npm run create-orchestrator --workspace apps/api -- --email you@example.com
 ```

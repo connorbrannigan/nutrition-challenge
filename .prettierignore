@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+package-lock.json
+packages/contracts/src/generated.ts
+apps/api/src/db/types.ts
+apps/api/src/security/common-passwords.txt
+specs/
+.specify/
+.claude/
