@@ -8,9 +8,51 @@ layout in [plan.md](./plan.md) once implemented.
 
 ## Prerequisites
 
-- WSL (Ubuntu) with Node.js 24 LTS and npm.
-- Docker (Docker Desktop with WSL integration, or Docker Engine in WSL).
-- A browser on the Windows host. The CLI has no browser.
+`npm install` installs every project library. These system tools must be installed first:
+
+| Tool | Version | Why |
+|------|---------|-----|
+| WSL 2 (Debian or Ubuntu) | — | Development environment (constitution) |
+| Node.js + npm | 24 LTS (`.nvmrc`) | API, web app, tests, scripts |
+| Docker Engine + Compose | Compose v2 or later | Runs PostgreSQL 17 and Mailpit |
+| git | any recent | Source control |
+| Browser on the Windows host | any modern | Using the app; the WSL CLI has no browser |
+
+Not needed locally: a PostgreSQL server or `psql` (the database runs in a container), or any
+global npm packages.
+
+### Install
+
+**Node 24** with [nvm](https://github.com/nvm-sh/nvm) (reads the repo's `.nvmrc`):
+
+```bash
+nvm install 24 && nvm alias default 24
+```
+
+**Docker**, either:
+
+- **Docker Desktop on Windows** — turn on *Settings → Resources → WSL integration* for your
+  distro; container ports reach the Windows browser automatically; or
+- **Docker Engine inside WSL** — follow Docker's install guide for your distro
+  (docs.docker.com/engine/install), then let your user run Docker without `sudo`:
+
+  ```bash
+  sudo usermod -aG docker $USER
+  ```
+
+  Group changes apply only to new logins: run `wsl --shutdown` from a Windows terminal and
+  reopen WSL.
+
+### Verify
+
+```bash
+node -v                       # v24.x
+docker compose version        # v2 or later
+docker run --rm hello-world   # prints "Hello from Docker!"
+```
+
+`permission denied while trying to connect to the docker API` means your user is not in the
+`docker` group yet, or WSL has not been restarted since it was added.
 
 ## Setup
 
