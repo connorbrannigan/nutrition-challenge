@@ -1,0 +1,46 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+out/
+*.tsbuildinfo
+
+# Test & coverage (Jest)
+coverage/
+junit.xml
+
+# Caches
+.cache/
+.eslintcache
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Environment & secrets (Constitution IV: secrets MUST NOT be committed)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local Claude Code settings (shared .claude/ config stays tracked)
+.claude/settings.local.json
+
+# Editors
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.swp
+*.swo
+*~
+
+# OS (WSL + Windows host)
+.DS_Store
+Thumbs.db
+desktop.ini
+*:Zone.Identifier
