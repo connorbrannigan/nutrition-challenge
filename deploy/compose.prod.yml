@@ -1,0 +1,59 @@
+# Production stack on one Akamai (Linode) instance (research R15). See deploy/README.md.
+#   docker compose -f deploy/compose.prod.yml --env-file deploy/.env up -d --build
+name: nutrition
+
+x-db-urls: &db-urls
+  DATABASE_URL: postgres://app_user:${APP_DB_PASSWORD}@postgres:5432/nutrition
+  DATABASE_PLATFORM_URL: postgres://app_platform:${PLATFORM_DB_PASSWORD}@postgres:5432/nutrition
+  DATABASE_ADMIN_URL: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/nutrition
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nutrition
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in deploy/.env}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set in deploy/.env}
+      PLATFORM_DB_PASSWORD: ${PLATFORM_DB_PASSWORD:?set in deploy/.env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d nutrition']
+      interval: 5s
+      retries: 10
+    # No published port: only the api container reaches the database.
+
+  api:
+    build: { context: .., dockerfile: apps/api/Dockerfile }
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      <<: *db-urls
+      SMTP_URL: ${SMTP_URL:?set in deploy/.env}
+      EMAIL_FROM: ${EMAIL_FROM:?set in deploy/.env}
+      APP_BASE_URL: https://${DOMAIN:?set in deploy/.env}
+      COOKIE_SECURE: 'true'
+      LOG_LEVEL: info
+    # No published port: Caddy is the only way in.
+
+  caddy:
+    build: { context: .., dockerfile: apps/web/Dockerfile }
+    restart: unless-stopped
+    depends_on: [api]
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

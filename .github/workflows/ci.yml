@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: nutrition
+          POSTGRES_PASSWORD: postgres-ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      # CI-only values; mirrors .env.example.
+      APP_DB_PASSWORD: app-ci
+      PLATFORM_DB_PASSWORD: platform-ci
+      DATABASE_ADMIN_URL: postgres://postgres:postgres-ci@localhost:5432/nutrition
+      DATABASE_URL: postgres://app_user:app-ci@localhost:5432/nutrition
+      DATABASE_PLATFORM_URL: postgres://app_platform:platform-ci@localhost:5432/nutrition
+      SMTP_URL: smtp://localhost:1025
+      EMAIL_FROM: Nutrition Challenge <no-reply@localhost>
+      APP_BASE_URL: http://localhost:5173
+      COOKIE_SECURE: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Create database roles
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: postgres-ci
+          PGDATABASE: nutrition
+        run: ./docker/postgres/init/01-roles.sh
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: Generated contract types are up to date
+        run: |
+          npm run generate --workspace packages/contracts
+          git diff --exit-code packages/contracts/src/generated.ts
+      - run: npm run test:coverage

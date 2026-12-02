@@ -1,0 +1,1174 @@
+openapi: 3.1.0
+info:
+  title: Nutrition Challenge API
+  version: 1.0.0
+  description: |
+    Feature 001 — gym tenants and user accounts. Design contract; implementation moves it to
+    `packages/contracts/openapi.yaml`, which then becomes the single source of truth.
+
+    Conventions:
+    - All paths are versioned under `/v1` (constitution Principle V).
+    - Gym-scoped endpoints take the gym in the path and check membership and role on every
+      request (FR-021). A gym the caller cannot access returns `404`, never `403`, so the
+      response does not reveal that the gym exists (FR-002, edge cases).
+    - Authenticated requests carry the session token in the `session` cookie (web) or as a
+      `Bearer` token (future native apps).
+    - State-changing requests must send `Content-Type: application/json` (CSRF defence).
+    - Requirement IDs (FR-xxx) are listed in each operation's description.
+servers:
+  - url: /api
+
+tags:
+  - name: auth
+  - name: me
+  - name: invitations
+  - name: join
+  - name: gym-admin
+  - name: platform
+
+security:
+  - sessionCookie: []
+  - bearerToken: []
+
+paths:
+  # ---------------------------------------------------------------- auth (public)
+  /v1/auth/sign-in:
+    post:
+      tags: [auth]
+      operationId: signIn
+      # Per source address. Generous because a whole gym may share one Wi-Fi address; the
+      # per-account lockout (5 failures) is the main defence (FR-017).
+      x-fastify-config: { rateLimit: { max: 100, timeWindow: 900000 } }
+      security: []
+      description: FR-015, FR-016, FR-017. Sets the session cookie.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              additionalProperties: false
+              properties:
+                email: { $ref: '#/components/schemas/Email' }
+                password: { type: string, minLength: 1, maxLength: 1024 }
+      responses:
+        '200':
+          description: Signed in.
+          headers:
+            Set-Cookie: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401':
+          description: Wrong email or password (one generic message, FR-016).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /v1/auth/sign-out:
+    post:
+      tags: [auth]
+      operationId: signOut
+      description: FR-015. Ends the current session and clears the cookie.
+      responses:
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '204': { description: Signed out. }
+
+  /v1/auth/password-reset-requests:
+    post:
+      tags: [auth]
+      operationId: requestPasswordReset
+      # Per source address (FR-025); the per-email limit (3 per hour) is in the service.
+      x-fastify-config: { rateLimit: { max: 30, timeWindow: 900000 } }
+      security: []
+      description: FR-022, FR-025. Same response whether or not the email is registered.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              additionalProperties: false
+              properties:
+                email: { $ref: '#/components/schemas/Email' }
+      responses:
+        '202': { description: 'If the account exists, a reset link has been sent.' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /v1/auth/password-resets:
+    post:
+      tags: [auth]
+      operationId: resetPassword
+      security: []
+      description: FR-023, FR-024, FR-026. Single-use, 1-hour token. Ends all sessions.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, newPassword]
+              additionalProperties: false
+              properties:
+                token: { $ref: '#/components/schemas/Token' }
+                newPassword: { $ref: '#/components/schemas/NewPassword' }
+      responses:
+        '204': { description: Password changed. }
+        '400':
+          description: Token invalid, expired or used; or password fails the rules.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /v1/auth/email-confirmations:
+    post:
+      tags: [auth]
+      operationId: confirmEmail
+      security: []
+      description: >-
+        FR-030, FR-037. Confirms a join-link sign-up or an email change. After a sign-up
+        confirmation the pending join request becomes visible to the gym's admins.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              additionalProperties: false
+              properties:
+                token: { $ref: '#/components/schemas/Token' }
+      responses:
+        '204': { description: Confirmed. }
+        '400':
+          description: Token invalid, expired or used.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  # ---------------------------------------------------------------- me
+  /v1/me:
+    get:
+      tags: [me]
+      operationId: getMe
+      description: >-
+        FR-019, FR-020, US1-5, US3-9. The signed-in person's profile, gyms (active only),
+        last-used gym, pending invitations to their email and join-request statuses.
+      responses:
+        '200':
+          description: The signed-in person.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /v1/me/current-gym:
+    put:
+      tags: [me]
+      operationId: setCurrentGym
+      description: FR-019, FR-020. Records the gym the person is working in as their last-used gym.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [gymId]
+              additionalProperties: false
+              properties:
+                gymId: { type: string, format: uuid }
+      responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '204': { description: Saved. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /v1/me/profile:
+    patch:
+      tags: [me]
+      operationId: updateProfile
+      description: FR-027, FR-028, FR-029. Email changes go through /v1/me/email-change.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              additionalProperties: false
+              properties:
+                firstName: { $ref: '#/components/schemas/Name' }
+                lastName: { $ref: '#/components/schemas/Name' }
+      responses:
+        '200':
+          description: Updated profile.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Profile' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /v1/me/email-change:
+    post:
+      tags: [me]
+      operationId: requestEmailChange
+      description: FR-030. Sends a confirmation link to the new address; nothing changes until confirmed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [newEmail, currentPassword]
+              additionalProperties: false
+              properties:
+                newEmail: { $ref: '#/components/schemas/Email' }
+                currentPassword: { type: string, minLength: 1, maxLength: 1024 }
+      responses:
+        '202': { description: Confirmation link sent to the new address. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: Current password is wrong.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '502':
+          description: The confirmation email could not be sent; try again (code `EMAIL_FAILED`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /v1/me/password:
+    post:
+      tags: [me]
+      operationId: changePassword
+      description: FR-024, FR-026, US6-4. Ends all other sessions.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword]
+              additionalProperties: false
+              properties:
+                currentPassword: { type: string, minLength: 1, maxLength: 1024 }
+                newPassword: { $ref: '#/components/schemas/NewPassword' }
+      responses:
+        '204': { description: Password changed. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: Current password is wrong.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /v1/me/deletion:
+    post:
+      tags: [me]
+      operationId: deleteAccount
+      description: FR-033, FR-034. Deletes the account and all memberships; signs out.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              additionalProperties: false
+              properties:
+                password: { type: string, minLength: 1, maxLength: 1024 }
+      responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '204': { description: Account deleted. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: Password is wrong.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: Only admin of an active gym (code `ONLY_ADMIN`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /v1/me/memberships/{gymId}:
+    parameters:
+      - $ref: '#/components/parameters/GymId'
+    delete:
+      tags: [me]
+      operationId: leaveGym
+      description: FR-044. Participants only; admins get 409 (code `ADMIN_CANNOT_LEAVE`).
+      responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '204': { description: Left the gym. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Caller is an admin of this gym.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /v1/me/invitations/{invitationId}/accept:
+    parameters:
+      - $ref: '#/components/parameters/InvitationId'
+    post:
+      tags: [me]
+      operationId: acceptInvitationInApp
+      description: FR-010. Accept a pending invitation to the signed-in person's email.
+      responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '204': { description: Joined the gym. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /v1/me/invitations/{invitationId}/decline:
+    parameters:
+      - $ref: '#/components/parameters/InvitationId'
+    post:
+      tags: [me]
+      operationId: declineInvitationInApp
+      description: FR-010. Decline a pending invitation to the signed-in person's email.
+      responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '204': { description: Declined. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ---------------------------------------------------------------- invitation links (public)
+  /v1/invitations/{token}:
+    parameters:
+      - $ref: '#/components/parameters/TokenPath'
+    get:
+      tags: [invitations]
+      operationId: getInvitation
+      security: []
+      description: FR-009, FR-010, FR-011. What the invitation is for, so the page can show the right form.
+      responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '200':
+          description: A pending, unexpired invitation.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [gymName, role, email, accountExists]
+                properties:
+                  gymName: { type: string }
+                  role: { $ref: '#/components/schemas/GymRole' }
+                  email: { $ref: '#/components/schemas/Email' }
+                  accountExists:
+                    type: boolean
+                    description: True → sign in to accept; false → show the sign-up form.
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /v1/invitations/{token}/accept:
+    parameters:
+      - $ref: '#/components/parameters/TokenPath'
+    post:
+      tags: [invitations]
+      operationId: acceptInvitation
+      security: [{ sessionCookie: [] }, { bearerToken: [] }, {}] # anonymous last: signed-in callers are recognised
+      description: >-
+        FR-009, FR-010. New invitee: send firstName, lastName, password; the account is created
+        (email confirmed by the link) and signed in. Existing account: must be signed in as the
+        invited email and send an empty object.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  maxProperties: 0
+                - type: object
+                  required: [firstName, lastName, password]
+                  additionalProperties: false
+                  properties:
+                    firstName: { $ref: '#/components/schemas/Name' }
+                    lastName: { $ref: '#/components/schemas/Name' }
+                    password: { $ref: '#/components/schemas/NewPassword' }
+      responses:
+        '200':
+          description: Joined the gym and signed in.
+          headers:
+            Set-Cookie: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: >-
+            Signed in as a different email than the one invited (code `WRONG_ACCOUNT`), or the
+            new-account form was used for an email that already has an account (code
+            `ACCOUNT_EXISTS`; sign in to accept instead).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /v1/invitations/{token}/decline:
+    parameters:
+      - $ref: '#/components/parameters/TokenPath'
+    post:
+      tags: [invitations]
+      operationId: declineInvitation
+      security: []
+      description: FR-010.
+      responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '204': { description: Declined. }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ---------------------------------------------------------------- join links (public)
+  /v1/join/{token}:
+    parameters:
+      - $ref: '#/components/parameters/TokenPath'
+    get:
+      tags: [join]
+      operationId: getJoinLink
+      security: []
+      description: FR-035, FR-042. Invalid, disabled, replaced or inactive-gym links all return 404.
+      responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '200':
+          description: An active join link.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [gymName]
+                properties:
+                  gymName: { type: string }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /v1/join/{token}/sign-up:
+    parameters:
+      - $ref: '#/components/parameters/TokenPath'
+    post:
+      tags: [join]
+      operationId: signUpWithJoinLink
+      # Per source address (FR-043); generous because a gym may share one Wi-Fi address.
+      x-fastify-config: { rateLimit: { max: 30, timeWindow: 900000 } }
+      security: []
+      description: >-
+        FR-037, FR-043. Creates an unconfirmed account and a pending join request, and emails a
+        confirmation link. If the email already has an account, no account is created and that
+        address is instead emailed a "sign in to join" message; the response is identical in
+        both cases so it does not reveal which emails are registered.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [firstName, lastName, email, password]
+              additionalProperties: false
+              properties:
+                firstName: { $ref: '#/components/schemas/Name' }
+                lastName: { $ref: '#/components/schemas/Name' }
+                email: { $ref: '#/components/schemas/Email' }
+                password: { $ref: '#/components/schemas/NewPassword' }
+      responses:
+        '202': { description: Check your email to continue. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /v1/join/{token}/requests:
+    parameters:
+      - $ref: '#/components/parameters/TokenPath'
+    post:
+      tags: [join]
+      operationId: requestToJoin
+      # Per source address (FR-043); generous because a gym may share one Wi-Fi address.
+      x-fastify-config: { rateLimit: { max: 30, timeWindow: 900000 } }
+      description: FR-038, FR-041. Signed-in person requests to join the link's gym.
+      responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '201':
+          description: Request created and pending.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyJoinRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Already a member (code `ALREADY_MEMBER`) or already pending (code `ALREADY_PENDING`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  # ---------------------------------------------------------------- gym admin
+  /v1/gyms/{gymId}/members:
+    parameters:
+      - $ref: '#/components/parameters/GymId'
+    get:
+      tags: [gym-admin]
+      operationId: listMembers
+      description: FR-009, FR-031. Admins only.
+      responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '200':
+          description: Members of this gym.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Member' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /v1/gyms/{gymId}/members/{personId}:
+    parameters:
+      - $ref: '#/components/parameters/GymId'
+      - $ref: '#/components/parameters/PersonId'
+    get:
+      tags: [gym-admin]
+      operationId: getMember
+      description: FR-031, US6-5. Read-only view of a member's profile.
+      responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '200':
+          description: The member.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Member' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [gym-admin]
+      operationId: changeMemberRole
+      description: FR-009, FR-012.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              additionalProperties: false
+              properties:
+                role: { $ref: '#/components/schemas/GymRole' }
+      responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '200':
+          description: Updated member.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Member' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Would leave the gym without an admin (code `LAST_ADMIN`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    delete:
+      tags: [gym-admin]
+      operationId: removeMember
+      description: FR-009, FR-012, FR-044. Admins cannot remove themselves.
+      responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '204': { description: Removed. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Last admin (code `LAST_ADMIN`) or removing yourself (code `CANNOT_REMOVE_SELF`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /v1/gyms/{gymId}/invitations:
+    parameters:
+      - $ref: '#/components/parameters/GymId'
+    get:
+      tags: [gym-admin]
+      operationId: listInvitations
+      description: FR-009, FR-011. Shows email and status only, never the invitee's profile (FR-010).
+      responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '200':
+          description: Invitations for this gym.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Invitation' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [gym-admin]
+      operationId: createInvitation
+      description: FR-009. Email and role only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, role]
+              additionalProperties: false
+              properties:
+                email: { $ref: '#/components/schemas/Email' }
+                role: { $ref: '#/components/schemas/GymRole' }
+      responses:
+        '201':
+          description: Invitation sent.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Invitation' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Already a member (code `ALREADY_MEMBER`) or already invited (code `ALREADY_INVITED`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '502':
+          description: The invitation email could not be sent; nothing was saved (code `EMAIL_FAILED`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /v1/gyms/{gymId}/invitations/{invitationId}/resend:
+    parameters:
+      - $ref: '#/components/parameters/GymId'
+      - $ref: '#/components/parameters/InvitationId'
+    post:
+      tags: [gym-admin]
+      operationId: resendInvitation
+      description: FR-011. New link and new 7-day expiry; the old link stops working.
+      responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '200':
+          description: Resent.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Invitation' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '502':
+          description: The email could not be sent; nothing was changed (code `EMAIL_FAILED`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /v1/gyms/{gymId}/invitations/{invitationId}:
+    parameters:
+      - $ref: '#/components/parameters/GymId'
+      - $ref: '#/components/parameters/InvitationId'
+    delete:
+      tags: [gym-admin]
+      operationId: revokeInvitation
+      description: FR-009.
+      responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '204': { description: Revoked. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /v1/gyms/{gymId}/join-link:
+    parameters:
+      - $ref: '#/components/parameters/GymId'
+    get:
+      tags: [gym-admin]
+      operationId: getGymJoinLink
+      description: FR-036. Whether a link is active. The link itself is shown only when created.
+      responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '200':
+          description: Join link status.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [active]
+                properties:
+                  active: { type: boolean }
+                  createdAt: { type: string, format: date-time }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [gym-admin]
+      operationId: createGymJoinLink
+      description: FR-036, FR-042. Turns the link on, or replaces the current one (old link stops working).
+      responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '201':
+          description: New active link.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url, createdAt]
+                properties:
+                  url: { type: string, format: uri }
+                  createdAt: { type: string, format: date-time }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [gym-admin]
+      operationId: disableGymJoinLink
+      description: FR-036.
+      responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '204': { description: Turned off. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /v1/gyms/{gymId}/join-requests:
+    parameters:
+      - $ref: '#/components/parameters/GymId'
+    get:
+      tags: [gym-admin]
+      operationId: listJoinRequests
+      description: FR-040. Pending requests from confirmed accounts only.
+      responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '200':
+          description: Pending join requests.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/JoinRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /v1/gyms/{gymId}/join-requests/{requestId}/approve:
+    parameters:
+      - $ref: '#/components/parameters/GymId'
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      tags: [gym-admin]
+      operationId: approveJoinRequest
+      description: FR-039. Creates a participant membership and emails the requester.
+      responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '204': { description: Approved. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '502':
+          description: The email could not be sent; nothing was changed (code `EMAIL_FAILED`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /v1/gyms/{gymId}/join-requests/{requestId}/reject:
+    parameters:
+      - $ref: '#/components/parameters/GymId'
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      tags: [gym-admin]
+      operationId: rejectJoinRequest
+      description: FR-039. No email is sent.
+      responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '204': { description: Rejected. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ---------------------------------------------------------------- platform (orchestrators)
+  /v1/platform/gyms:
+    get:
+      tags: [platform]
+      operationId: listGyms
+      description: FR-003, FR-008, US2-4. Orchestrators only; no participant data.
+      responses:
+        '200':
+          description: All gyms.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/GymSummary' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [platform]
+      operationId: createGym
+      description: FR-003, FR-004. Creates the gym and invites its first admin.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, adminEmail]
+              additionalProperties: false
+              properties:
+                name: { $ref: '#/components/schemas/GymName' }
+                adminEmail: { $ref: '#/components/schemas/Email' }
+      responses:
+        '201':
+          description: Gym created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GymSummary' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: Name already used (code `GYM_NAME_TAKEN`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '502':
+          description: The invitation email could not be sent; nothing was saved (code `EMAIL_FAILED`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /v1/platform/gyms/{gymId}:
+    parameters:
+      - $ref: '#/components/parameters/GymId'
+    patch:
+      tags: [platform]
+      operationId: updateGym
+      description: FR-003, FR-005. Rename, deactivate or reactivate.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              additionalProperties: false
+              properties:
+                name: { $ref: '#/components/schemas/GymName' }
+                status: { type: string, enum: [active, inactive] }
+      responses:
+        '200':
+          description: Updated gym.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GymSummary' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Name already used (code `GYM_NAME_TAKEN`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /v1/platform/gyms/{gymId}/admin-invitations:
+    parameters:
+      - $ref: '#/components/parameters/GymId'
+    post:
+      tags: [platform]
+      operationId: inviteGymAdmin
+      description: FR-046. Only while the gym has no admin (e.g. the first admin declined or let the invitation expire).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              additionalProperties: false
+              properties:
+                email: { $ref: '#/components/schemas/Email' }
+      responses:
+        '201': { description: Admin invitation sent. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: The gym already has an admin (code `GYM_HAS_ADMIN`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '502':
+          description: The invitation email could not be sent; nothing was saved (code `EMAIL_FAILED`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /v1/platform/orchestrators:
+    get:
+      tags: [platform]
+      operationId: listOrchestrators
+      description: FR-014.
+      responses:
+        '200':
+          description: All orchestrators.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Orchestrator' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [platform]
+      operationId: addOrchestrator
+      description: FR-014. Grants the orchestrator role to an existing, confirmed account.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              additionalProperties: false
+              properties:
+                email: { $ref: '#/components/schemas/Email' }
+      responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '201':
+          description: Added.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Orchestrator' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /v1/platform/orchestrators/{personId}:
+    parameters:
+      - $ref: '#/components/parameters/PersonId'
+    delete:
+      tags: [platform]
+      operationId: removeOrchestrator
+      description: FR-013. The last orchestrator cannot be removed.
+      responses:
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '204': { description: Removed. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Last orchestrator (code `LAST_ORCHESTRATOR`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: session
+    bearerToken:
+      type: http
+      scheme: bearer
+
+  parameters:
+    GymId:
+      name: gymId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    PersonId:
+      name: personId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    InvitationId:
+      name: invitationId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    RequestId:
+      name: requestId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    TokenPath:
+      name: token
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Token' }
+
+  responses:
+    ValidationError:
+      description: Input failed validation (code `VALIDATION_FAILED`, with fieldErrors).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthenticated:
+      description: Not signed in or session expired (code `UNAUTHENTICATED`).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: Signed in but not an orchestrator (code `FORBIDDEN`).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Does not exist, or the caller has no access to it (code `NOT_FOUND`).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    TooManyRequests:
+      description: Rate limit or lockout reached (code `RATE_LIMITED`).
+      headers:
+        Retry-After: { schema: { type: integer } }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  schemas:
+    Email:
+      type: string
+      format: email
+      maxLength: 254
+    Name:
+      type: string
+      minLength: 1
+      maxLength: 100
+      pattern: '\S'
+    GymName:
+      type: string
+      minLength: 1
+      maxLength: 100
+      pattern: '\S'
+    NewPassword:
+      type: string
+      minLength: 12
+      maxLength: 1024
+      description: FR-026. Common-password check happens in the service (error code `PASSWORD_TOO_COMMON`).
+    Token:
+      type: string
+      pattern: '^[A-Za-z0-9_-]{43}$'
+      description: 256-bit random value, base64url without padding.
+    GymRole:
+      type: string
+      enum: [admin, participant]
+
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        fieldErrors:
+          type: object
+          additionalProperties: { type: string }
+
+    Profile:
+      type: object
+      required: [firstName, lastName, email]
+      properties:
+        firstName: { type: string }
+        lastName: { type: string }
+        email: { $ref: '#/components/schemas/Email' }
+
+    MyGym:
+      type: object
+      required: [gymId, name, role]
+      properties:
+        gymId: { type: string, format: uuid }
+        name: { type: string }
+        role: { $ref: '#/components/schemas/GymRole' }
+
+    MyInvitation:
+      type: object
+      required: [id, gymName, role, expiresAt]
+      properties:
+        id: { type: string, format: uuid }
+        gymName: { type: string }
+        role: { $ref: '#/components/schemas/GymRole' }
+        expiresAt: { type: string, format: date-time }
+
+    MyJoinRequest:
+      type: object
+      required: [id, gymName, status, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        gymName: { type: string }
+        status: { type: string, enum: [pending, rejected] }
+        createdAt: { type: string, format: date-time }
+
+    Me:
+      type: object
+      required: [personId, profile, isOrchestrator, gyms, lastGymId, invitations, joinRequests]
+      properties:
+        personId: { type: string, format: uuid }
+        profile: { $ref: '#/components/schemas/Profile' }
+        isOrchestrator: { type: boolean }
+        gyms:
+          type: array
+          description: Active gyms only.
+          items: { $ref: '#/components/schemas/MyGym' }
+        lastGymId:
+          type: [string, 'null']
+          format: uuid
+        invitations:
+          type: array
+          description: Pending, unexpired invitations to this person's email.
+          items: { $ref: '#/components/schemas/MyInvitation' }
+        joinRequests:
+          type: array
+          description: Pending requests, plus rejections from the last 30 days (FR-039).
+          items: { $ref: '#/components/schemas/MyJoinRequest' }
+
+    Member:
+      type: object
+      required: [personId, firstName, lastName, email, role, joinedAt]
+      properties:
+        personId: { type: string, format: uuid }
+        firstName: { type: string }
+        lastName: { type: string }
+        email: { $ref: '#/components/schemas/Email' }
+        role: { $ref: '#/components/schemas/GymRole' }
+        joinedAt: { type: string, format: date-time }
+
+    Invitation:
+      type: object
+      required: [id, email, role, status, expiresAt]
+      properties:
+        id: { type: string, format: uuid }
+        email: { $ref: '#/components/schemas/Email' }
+        role: { $ref: '#/components/schemas/GymRole' }
+        status: { type: string, enum: [pending, expired, accepted, declined, revoked] }
+        expiresAt: { type: string, format: date-time }
+
+    JoinRequest:
+      type: object
+      required: [id, personId, firstName, lastName, email, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        personId: { type: string, format: uuid }
+        firstName: { type: string }
+        lastName: { type: string }
+        email: { $ref: '#/components/schemas/Email' }
+        createdAt: { type: string, format: date-time }
+
+    GymSummary:
+      type: object
+      required: [id, name, status, adminCount, adminEmails]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        status: { type: string, enum: [active, inactive] }
+        adminCount: { type: integer, minimum: 0 }
+        adminEmails:
+          type: array
+          description: Contact emails only (FR-008).
+          items: { $ref: '#/components/schemas/Email' }
+
+    Orchestrator:
+      type: object
+      required: [personId, email]
+      properties:
+        personId: { type: string, format: uuid }
+        email: { $ref: '#/components/schemas/Email' }
