@@ -218,15 +218,15 @@ this phase is complete.
 
 ### Tests for User Story 4 (MANDATORY - write first) ⚠️
 
-- [ ] T104 [P] [US4] Integration tests in `apps/api/tests/integration/me/current-gym.test.ts`: `setCurrentGym` stores `data-model.md people.last_gym_id` for a member gym; non-member or inactive gym → 404 (FR-019, FR-020); US4-1 `Me.lastGymId` returned after sign-in
-- [ ] T105 [P] [US4] Integration test in `apps/api/tests/integration/me/switching.test.ts`: US4-2 the same person gets admin results in gym A and participant 404s on admin endpoints in gym B; US4-4 after removal from gym A, gym-A requests → 404 and `Me` no longer lists it (FR-021) (FR-007)
-- [ ] T106 [P] [US4] Web tests in `apps/web/tests/components/GymSwitcher.test.tsx` and `apps/web/tests/pages/ChooseGymPage.test.tsx`: US4-1 lands in last-used gym or asks to choose; US4-2 switching updates the URL and calls `setCurrentGym`; US4-3 single-gym person sees the gym name but no switcher; US4-4 a 404 on the current gym moves the person to another gym or the no-gym page; switching takes at most 2 taps (SC-003)
+- [X] T104 [P] [US4] Integration tests in `apps/api/tests/integration/me/current-gym.test.ts`: `setCurrentGym` stores `data-model.md people.last_gym_id` for a member gym; non-member or inactive gym → 404 (FR-019, FR-020); US4-1 `Me.lastGymId` returned after sign-in
+- [X] T105 [P] [US4] Integration test in `apps/api/tests/integration/me/switching.test.ts`: US4-2 the same person gets admin results in gym A and participant 404s on admin endpoints in gym B; US4-4 after removal from gym A, gym-A requests → 404 and `Me` no longer lists it (FR-021) (FR-007)
+- [X] T106 [P] [US4] Web tests in `apps/web/tests/components/GymSwitcher.test.tsx` and `apps/web/tests/pages/ChooseGymPage.test.tsx`: US4-1 lands in last-used gym or asks to choose; US4-2 switching updates the URL and calls `setCurrentGym`; US4-3 single-gym person sees the gym name but no switcher; US4-4 a 404 on the current gym moves the person to another gym or the no-gym page; switching takes at most 2 taps (SC-003)
 
 ### Implementation for User Story 4
 
-- [ ] T107 [US4] Implement `MeService.setCurrentGym` in `apps/api/src/domain/accounts/me.ts` and the `setCurrentGym` handler in `apps/api/src/http/handlers/me.ts`
-- [ ] T108 [US4] Implement gym-scoped routing in `apps/web/src/routes.tsx` (`/g/:gymId/...`), post-sign-in gym selection logic in `apps/web/src/auth/AuthProvider.tsx`, and a 404 handler that re-loads `Me` and redirects (FR-020, US4-4)
-- [ ] T109 [P] [US4] Implement `apps/web/src/components/GymSwitcher.tsx` (in the page header, shows the role per gym) and `apps/web/src/pages/ChooseGymPage.tsx`
+- [X] T107 [US4] Implement `MeService.setCurrentGym` in `apps/api/src/domain/accounts/me.ts` and the `setCurrentGym` handler in `apps/api/src/http/handlers/me.ts`
+- [X] T108 [US4] Implement gym-scoped routing in `apps/web/src/routes.tsx` (`/g/:gymId/...`), post-sign-in gym selection logic in `apps/web/src/auth/AuthProvider.tsx`, and a 404 handler that re-loads `Me` and redirects (FR-020, US4-4)
+- [X] T109 [P] [US4] Implement `apps/web/src/components/GymSwitcher.tsx` (in the page header, shows the role per gym) and `apps/web/src/pages/ChooseGymPage.tsx`
 
 **Checkpoint**: Multi-gym members can switch freely; single-gym members are unaffected.
 

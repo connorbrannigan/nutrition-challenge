@@ -26,11 +26,18 @@ export interface MeData {
 
 export interface MePorts {
   load(personId: string): Promise<MeData>;
+  /** Saves the last-used gym; NotFoundError unless a member of that active gym. */
+  saveLastGym(personId: string, gymId: string): Promise<void>;
   now(): Date;
 }
 
 export class MeService {
   constructor(private readonly ports: MePorts) {}
+
+  /** FR-019, FR-020: remembers the gym the person works in. No membership changes. */
+  setCurrentGym(personId: string, gymId: string): Promise<void> {
+    return this.ports.saveLastGym(personId, gymId);
+  }
 
   async get(personId: string): Promise<Me> {
     const data = await this.ports.load(personId);

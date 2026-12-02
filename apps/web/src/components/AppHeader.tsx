@@ -1,8 +1,9 @@
-import { useNavigate } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 
 import { useAuth } from '../auth/AuthProvider';
 import { Button, Link } from '.';
 import styles from './components.module.css';
+import { GymSwitcher } from './GymSwitcher';
 
 /**
  * Top bar on every signed-in page: the current gym's name (US4-3), the person's gyms (US3), a
@@ -11,9 +12,14 @@ import styles from './components.module.css';
 export function AppHeader({ title }: { title?: string }) {
   const { me, signOut } = useAuth();
   const navigate = useNavigate();
+  const { gymId } = useParams();
   return (
     <header className={styles.header}>
-      <p className={styles.headerTitle}>{title ?? 'Nutrition Challenge'}</p>
+      {gymId && (me?.gyms.length ?? 0) > 1 ? (
+        <GymSwitcher gymId={gymId} />
+      ) : (
+        <p className={styles.headerTitle}>{title ?? 'Nutrition Challenge'}</p>
+      )}
       <Link to="/my-gyms">My gyms</Link>
       {me?.isOrchestrator && <Link to="/platform/gyms">Platform</Link>}
       <Button

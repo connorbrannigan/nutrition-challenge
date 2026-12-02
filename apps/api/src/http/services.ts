@@ -25,7 +25,7 @@ import {
   lockAdminIds,
   setMemberRole,
 } from '../db/repositories/memberships';
-import { getOwnPerson } from '../db/repositories/people';
+import { getOwnPerson, setOwnLastGym } from '../db/repositories/people';
 import { createSession } from '../db/repositories/sessions';
 import { type Scoped, withGymScope, withPersonScope } from '../db/scope';
 import { EmailConfirmationService } from '../domain/accounts/email-confirmation';
@@ -99,6 +99,11 @@ export function createServices(deps: AppDeps) {
           joinRequests: await joinRequestsOf(deps.platform, personId),
         };
       }),
+    saveLastGym: async (personId, gymId) => {
+      await withGymScope(deps.db, { gymId, personId }, (trx) =>
+        setOwnLastGym(trx, personId, gymId),
+      );
+    },
     now: deps.now,
   });
 

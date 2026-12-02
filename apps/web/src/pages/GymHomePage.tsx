@@ -1,4 +1,4 @@
-import { Navigate, useParams } from 'react-router';
+import { useParams } from 'react-router';
 
 import { useAuth } from '../auth/AuthProvider';
 import { Link, Notice, Page, Row } from '../components';
@@ -8,7 +8,7 @@ export function GymHomePage() {
   const { me } = useAuth();
   const { gymId } = useParams();
   const gym = me?.gyms.find((g) => g.gymId === gymId);
-  if (!me || !gym) return <Navigate to="/" replace />;
+  if (!me || !gym) return null; // RequireGym redirects
   const waiting = me.invitations.length + me.joinRequests.length;
 
   return (

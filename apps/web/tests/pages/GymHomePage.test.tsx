@@ -23,16 +23,16 @@ it('opens the last-used gym and always shows its name', async () => {
   expect(screen.getByRole('banner')).toHaveTextContent('Beta Gym');
 });
 
-it('opens the first gym when there is no last-used gym', async () => {
-  mockApi({ 'GET /v1/me': { status: 200, body: twoGyms } });
+it('opens the only gym when there is no last-used gym', async () => {
+  mockApi({ 'GET /v1/me': { status: 200, body: me() } });
   renderApp(<AppRoutes />, { route: '/' });
-  expect(await screen.findByRole('heading', { name: 'Alpha Gym' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Demo Gym' })).toBeInTheDocument();
 });
 
 it('shows the role in the current gym', async () => {
   mockApi({ 'GET /v1/me': { status: 200, body: twoGyms } });
   renderApp(<AppRoutes />, { route: `/g/${GYM_B}` });
-  expect(await screen.findByText(/participant/i)).toBeInTheDocument();
+  expect(await screen.findByText(/You are a participant/)).toBeInTheDocument();
 });
 
 it('signs out, ending the session, and returns to sign-in (US1-3)', async () => {
@@ -81,5 +81,5 @@ it('points to My gyms when invitations or requests are waiting', async () => {
 it('goes home instead of showing a gym the person does not belong to', async () => {
   mockApi({ 'GET /v1/me': { status: 200, body: twoGyms } });
   renderApp(<AppRoutes />, { route: '/g/00000000-0000-4000-8000-0000000000ff' });
-  expect(await screen.findByRole('heading', { name: 'Alpha Gym' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Choose a gym' })).toBeInTheDocument();
 });

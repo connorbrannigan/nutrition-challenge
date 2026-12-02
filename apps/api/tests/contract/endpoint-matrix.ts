@@ -41,7 +41,12 @@ export const endpointMatrix: Record<string, EndpointCoverage | 'pending'> = {
     authorization: ['integration/me/get-me.test.ts', 'integration/http/session.test.ts'],
     crossTenant: ['integration/me/get-me.test.ts'],
   },
-  setCurrentGym: 'pending',
+  setCurrentGym: {
+    success: ['integration/me/current-gym.test.ts'],
+    validation: ['integration/me/current-gym.test.ts'],
+    authorization: ['integration/me/current-gym.test.ts'],
+    crossTenant: ['integration/me/current-gym.test.ts'],
+  },
   updateProfile: 'pending',
   requestEmailChange: 'pending',
   changePassword: 'pending',
