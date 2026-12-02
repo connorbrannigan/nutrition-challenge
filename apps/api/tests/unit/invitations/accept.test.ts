@@ -21,6 +21,7 @@ function setup(overrides: Partial<InvitationPorts> = {}) {
   const calls: string[] = [];
   const ports: InvitationPorts = {
     findPendingInvitation: async () => invitation,
+    findPendingInvitationById: async () => invitation,
     personIdByEmail: async () => undefined,
     emailOf: async () => 'pat@a.test',
     createAccountAndAccept: async () => {
@@ -123,4 +124,24 @@ it('declines, or 404 if the invitation is no longer pending', async () => {
   await expect(setup().service.decline('tok')).resolves.toBeUndefined();
   const gone = setup({ decline: async () => 'gone' }).service;
   await expect(gone.decline('tok')).rejects.toBeInstanceOf(NotFoundError);
+});
+
+describe('in the app (FR-010)', () => {
+  it('accepts or declines an invitation to the signed-in person’s email', async () => {
+    const { service, calls } = setup({ emailOf: async () => 'PAT@a.test' });
+    await service.acceptInApp('i1', 'p1');
+    expect(calls).toEqual(['accept']);
+    await expect(service.declineInApp('i1', 'p1')).resolves.toBeUndefined();
+  });
+
+  it('treats someone else’s, used or unknown invitations as not found', async () => {
+    const other = setup({ emailOf: async () => 'someone@else.test' }).service;
+    await expect(other.acceptInApp('i1', 'p1')).rejects.toBeInstanceOf(NotFoundError);
+    await expect(other.declineInApp('i1', 'p1')).rejects.toBeInstanceOf(NotFoundError);
+    const missing = setup({ findPendingInvitationById: async () => undefined }).service;
+    await expect(missing.acceptInApp('i1', 'p1')).rejects.toBeInstanceOf(NotFoundError);
+    const used = setup({ acceptForExisting: async () => 'gone', decline: async () => 'gone' });
+    await expect(used.service.acceptInApp('i1', 'p1')).rejects.toBeInstanceOf(NotFoundError);
+    await expect(used.service.declineInApp('i1', 'p1')).rejects.toBeInstanceOf(NotFoundError);
+  });
 });

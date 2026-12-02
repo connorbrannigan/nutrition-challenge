@@ -1,17 +1,57 @@
-import { listOwnActiveGyms } from '../db/repositories/memberships';
+import {
+  findPendingInvitation,
+  getInvitation,
+  insertInvitation,
+  listInvitations,
+  renewInvitation,
+  revokeInvitation,
+} from '../db/repositories/invitations';
+import { activeJoinLink, disableJoinLink, insertJoinLink } from '../db/repositories/join-links';
+import {
+  decideJoinRequest,
+  getPendingJoinRequest,
+  insertOwnJoinRequest,
+  listPendingJoinRequests,
+} from '../db/repositories/join-requests';
+import {
+  addParticipant,
+  clearOwnLastGym,
+  deleteMembership,
+  getMember,
+  gymName,
+  isMemberEmail,
+  listMembers,
+  listOwnActiveGyms,
+  lockAdminIds,
+  setMemberRole,
+} from '../db/repositories/memberships';
 import { getOwnPerson } from '../db/repositories/people';
 import { createSession } from '../db/repositories/sessions';
-import { withPersonScope } from '../db/scope';
+import { type Scoped, withGymScope, withPersonScope } from '../db/scope';
+import { EmailConfirmationService } from '../domain/accounts/email-confirmation';
 import { MeService } from '../domain/accounts/me';
 import { SignInService } from '../domain/accounts/sign-in';
+import type { InGym } from '../domain/gym-scope';
 import { GymService } from '../domain/gyms/gyms';
 import { OrchestratorService } from '../domain/gyms/orchestrators';
 import { InvitationAcceptanceService } from '../domain/invitations/accept';
+import { InvitationAdminService } from '../domain/invitations/admin';
+import { JoinLinkService } from '../domain/join/join-links';
+import { JoinRequestService } from '../domain/join/join-requests';
+import { MembershipService } from '../domain/memberships/memberships';
+import type { EmailMessage } from '../email/sender';
 import { attemptsSince, recordAttempt } from '../platform/auth-attempts';
 import { platformGymPorts } from '../platform/gyms';
 import { platformInvitationPorts } from '../platform/invitations';
+import { findActiveJoinLink } from '../platform/join-links';
+import { findPendingInvitationById, joinRequestsOf, pendingInvitationsFor } from '../platform/me';
 import { platformOrchestratorPorts } from '../platform/orchestrators';
-import { findPersonForSignIn } from '../platform/people';
+import {
+  confirmSignUpEmail,
+  createJoinLinkSignUp,
+  findPersonForSignIn,
+  personIdByEmail,
+} from '../platform/people';
 import { hashPassword, verifyPassword } from '../security/passwords';
 import { generateToken } from '../security/tokens';
 import type { AppDeps } from './deps';
@@ -55,8 +95,11 @@ export function createServices(deps: AppDeps) {
           isOrchestrator: person.is_orchestrator,
           gyms: await listOwnActiveGyms(trx, personId),
           lastGymId: person.last_gym_id,
+          invitations: await pendingInvitationsFor(deps.platform, person.email),
+          joinRequests: await joinRequestsOf(deps.platform, personId),
         };
       }),
+    now: deps.now,
   });
 
   const startSession = (personId: string, tokenHash: Buffer, now: Date) =>
@@ -73,12 +116,109 @@ export function createServices(deps: AppDeps) {
 
   const invitations = new InvitationAcceptanceService({
     ...platformInvitationPorts(deps.platform),
+    findPendingInvitationById: (id, now) => findPendingInvitationById(deps.platform, id, now),
     hashPassword,
     createSession: startSession,
     now: deps.now,
   });
 
-  return { signIn, me, gyms, orchestrators, invitations };
+  // ---------------------------------------------------------------- one gym (US3)
+
+  /** Binds a repository to a gym-scoped transaction (row-level security applies). */
+  const inGym =
+    <Repo>(repo: (trx: Scoped, gymId: string) => Repo): InGym<Repo> =>
+    (caller, fn) =>
+      withGymScope(deps.db, caller, (trx, role) => fn(repo(trx, caller.gymId), role));
+  const sendEmail = (message: EmailMessage) => deps.email.send(message);
+  const appBaseUrl = deps.config.appBaseUrl;
+
+  const memberships = new MembershipService({
+    inGym: inGym((trx, gymId) => ({
+      list: () => listMembers(trx, gymId),
+      get: (personId) => getMember(trx, gymId, personId),
+      lockAdminIds: () => lockAdminIds(trx, gymId),
+      setRole: async (personId, role) => {
+        await setMemberRole(trx, gymId, personId, role, deps.now());
+      },
+      remove: async (personId) => {
+        await deleteMembership(trx, gymId, personId);
+      },
+      clearOwnLastGym: async (personId) => {
+        await clearOwnLastGym(trx, personId, gymId);
+      },
+    })),
+  });
+
+  const gymInvitations = new InvitationAdminService({
+    inGym: inGym((trx, gymId) => ({
+      gymName: () => gymName(trx, gymId),
+      list: () => listInvitations(trx, gymId),
+      get: (id) => getInvitation(trx, gymId, id),
+      isMember: (email) => isMemberEmail(trx, gymId, email),
+      findPending: (email) => findPendingInvitation(trx, gymId, email),
+      insert: (input) => insertInvitation(trx, { ...input, gymId, now: deps.now() }),
+      renew: (id, tokenHash) => renewInvitation(trx, gymId, id, tokenHash, deps.now()),
+      revoke: (id) => revokeInvitation(trx, gymId, id, deps.now()),
+    })),
+    sendEmail,
+    appBaseUrl,
+    now: deps.now,
+  });
+
+  const findLink = (tokenHash: Buffer) => findActiveJoinLink(deps.platform, tokenHash);
+
+  const joinLinks = new JoinLinkService({
+    inGym: inGym((trx, gymId) => ({
+      active: () => activeJoinLink(trx, gymId),
+      disable: async () => {
+        await disableJoinLink(trx, gymId, deps.now());
+      },
+      insert: (tokenHash, createdBy) =>
+        insertJoinLink(trx, { gymId, tokenHash, createdBy, now: deps.now() }),
+    })),
+    findActiveLink: findLink,
+    appBaseUrl,
+  });
+
+  const joinRequests = new JoinRequestService({
+    inGym: inGym((trx, gymId) => ({
+      gymName: () => gymName(trx, gymId),
+      listPending: () => listPendingJoinRequests(trx, gymId),
+      getPending: (id) => getPendingJoinRequest(trx, gymId, id),
+      decide: (id, status, decidedBy) =>
+        decideJoinRequest(trx, { gymId, id, status, decidedBy, now: deps.now() }),
+      addParticipant: async (personId) => {
+        await addParticipant(trx, gymId, personId);
+      },
+    })),
+    findActiveLink: findLink,
+    personIdByEmail: (email) => personIdByEmail(deps.platform, email),
+    createSignUp: (input, beforeCommit) => createJoinLinkSignUp(deps.platform, input, beforeCommit),
+    requestAsPerson: (personId, gymId, now) =>
+      withPersonScope(deps.db, personId, (trx) => insertOwnJoinRequest(trx, personId, gymId, now)),
+    hashPassword,
+    sendEmail,
+    appBaseUrl,
+    now: deps.now,
+  });
+
+  const emailConfirmation = new EmailConfirmationService({
+    confirmSignUp: (tokenHash, now) => confirmSignUpEmail(deps.platform, tokenHash, now),
+    now: deps.now,
+  });
+
+  return {
+    signIn,
+    me,
+    gyms,
+    orchestrators,
+    invitations,
+    memberships,
+    gymInvitations,
+    joinLinks,
+    joinRequests,
+    emailConfirmation,
+  };
 }
 
 export type Services = ReturnType<typeof createServices>;

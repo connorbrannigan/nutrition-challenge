@@ -10,7 +10,7 @@ export const SESSION_COOKIE = 'session';
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 export const SESSION_MAX_AGE_MS = 30 * DAY; // FR-018 absolute limit
-const SESSION_IDLE_MS = 7 * DAY; // FR-018 idle limit
+export const SESSION_IDLE_MS = 7 * DAY; // FR-018 idle limit
 const TOUCH_INTERVAL_MS = MINUTE;
 
 /**

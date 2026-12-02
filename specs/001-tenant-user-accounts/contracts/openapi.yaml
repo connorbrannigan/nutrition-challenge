@@ -452,6 +452,8 @@ paths:
     post:
       tags: [join]
       operationId: signUpWithJoinLink
+      # Per source address (FR-043); generous because a gym may share one Wi-Fi address.
+      x-fastify-config: { rateLimit: { max: 30, timeWindow: 900000 } }
       security: []
       description: >-
         FR-037, FR-043. Creates an unconfirmed account and a pending join request, and emails a
@@ -483,6 +485,8 @@ paths:
     post:
       tags: [join]
       operationId: requestToJoin
+      # Per source address (FR-043); generous because a gym may share one Wi-Fi address.
+      x-fastify-config: { rateLimit: { max: 30, timeWindow: 900000 } }
       description: FR-038, FR-041. Signed-in person requests to join the link's gym.
       responses:
         '400': { $ref: '#/components/responses/ValidationError' }
@@ -650,6 +654,11 @@ paths:
               schema: { $ref: '#/components/schemas/Invitation' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '502':
+          description: The email could not be sent; nothing was changed (code `EMAIL_FAILED`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 
   /v1/gyms/{gymId}/invitations/{invitationId}:
     parameters:
@@ -746,6 +755,11 @@ paths:
         '204': { description: Approved. }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '502':
+          description: The email could not be sent; nothing was changed (code `EMAIL_FAILED`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 
   /v1/gyms/{gymId}/join-requests/{requestId}/reject:
     parameters:

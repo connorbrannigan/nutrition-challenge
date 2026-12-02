@@ -22,5 +22,10 @@ export function authHandlers(deps: AppDeps, services: Services) {
     return reply.code(204).send();
   };
 
-  return { signIn, signOut };
+  const confirmEmail: RouteHandlerMethod = async (req, reply) => {
+    await services.emailConfirmation.confirm((req.body as Body<'confirmEmail'>).token);
+    return reply.code(204).send();
+  };
+
+  return { signIn, signOut, confirmEmail };
 }

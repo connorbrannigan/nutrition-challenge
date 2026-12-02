@@ -3,8 +3,12 @@ import { Navigate, Route, Routes, useLocation } from 'react-router';
 
 import { useAuth } from './auth/AuthProvider';
 import { AcceptInvitationPage } from './pages/AcceptInvitationPage';
+import { JoinRequestsPage } from './pages/admin/JoinRequestsPage';
+import { MembersPage } from './pages/admin/MembersPage';
+import { ConfirmEmailPage } from './pages/ConfirmEmailPage';
 import { GymHomePage } from './pages/GymHomePage';
-import { NoGymPage } from './pages/NoGymPage';
+import { JoinPage } from './pages/JoinPage';
+import { MyGymsPage } from './pages/MyGymsPage';
 import { GymsPage } from './pages/platform/GymsPage';
 import { OrchestratorsPage } from './pages/platform/OrchestratorsPage';
 import { SignInPage } from './pages/SignInPage';
@@ -24,13 +28,16 @@ function RequireOrchestrator({ children }: { children: ReactNode }) {
   return me?.isOrchestrator ? children : <Navigate to="/" replace />;
 }
 
-/** FR-020: the last-used gym if still available, otherwise the first one. */
+/**
+ * FR-020: the last-used gym if still available, otherwise the first one. With no gym: the
+ * platform for orchestrators, otherwise My gyms (invitations, request statuses, US1-5).
+ */
 function Home() {
   const { me } = useAuth();
   const gymId = me?.lastGymId ?? me?.gyms[0]?.gymId;
   if (gymId) return <Navigate to={`/g/${gymId}`} replace />;
   if (me?.isOrchestrator) return <Navigate to="/platform/gyms" replace />;
-  return <NoGymPage />;
+  return <Navigate to="/my-gyms" replace />;
 }
 
 const signedIn = (page: ReactNode) => <RequireAuth>{page}</RequireAuth>;
@@ -42,7 +49,12 @@ export function AppRoutes() {
     <Routes>
       <Route path="/sign-in" element={<SignInPage />} />
       <Route path="/invitations/:token" element={<AcceptInvitationPage />} />
+      <Route path="/join/:token" element={<JoinPage />} />
+      <Route path="/confirm-email/:token" element={<ConfirmEmailPage />} />
+      <Route path="/my-gyms" element={signedIn(<MyGymsPage />)} />
       <Route path="/g/:gymId" element={signedIn(<GymHomePage />)} />
+      <Route path="/g/:gymId/members" element={signedIn(<MembersPage />)} />
+      <Route path="/g/:gymId/join-requests" element={signedIn(<JoinRequestsPage />)} />
       <Route path="/platform/gyms" element={orchestrator(<GymsPage />)} />
       <Route path="/platform/orchestrators" element={orchestrator(<OrchestratorsPage />)} />
       <Route path="*" element={signedIn(<Home />)} />

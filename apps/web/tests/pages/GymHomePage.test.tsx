@@ -52,11 +52,30 @@ it('signs out, ending the session, and returns to sign-in (US1-3)', async () => 
   expect(api.calls.map((c) => `${c.method} ${c.path}`)).toContain('POST /v1/auth/sign-out');
 });
 
-it('tells a person with no active gym that they have none (US1-5)', async () => {
-  mockApi({ 'GET /v1/me': { status: 200, body: me({ gyms: [] }) } });
-  renderApp(<AppRoutes />, { route: '/' });
-  expect(await screen.findByText(/not a member of any active gym/i)).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
+it('shows admins links to members and join requests', async () => {
+  mockApi({ 'GET /v1/me': { status: 200, body: twoGyms } });
+  renderApp(<AppRoutes />, { route: `/g/${GYM_A}` });
+  expect(await screen.findByRole('link', { name: 'Members' })).toHaveAttribute(
+    'href',
+    `/g/${GYM_A}/members`,
+  );
+  expect(screen.getByRole('link', { name: 'Join requests' })).toBeInTheDocument();
+});
+
+it('points to My gyms when invitations or requests are waiting', async () => {
+  mockApi({
+    'GET /v1/me': {
+      status: 200,
+      body: {
+        ...twoGyms,
+        joinRequests: [
+          { id: 'r1', gymName: 'X', status: 'rejected', createdAt: '2026-01-01T00:00:00Z' },
+        ],
+      },
+    },
+  });
+  renderApp(<AppRoutes />, { route: `/g/${GYM_A}` });
+  expect(await screen.findByRole('status')).toHaveTextContent('My gyms');
 });
 
 it('goes home instead of showing a gym the person does not belong to', async () => {

@@ -3,7 +3,9 @@ import type { RouteHandlerMethod } from 'fastify';
 import type { AppDeps } from '../deps';
 import { createServices } from '../services';
 import { authHandlers } from './auth';
+import { gymAdminHandlers } from './gym-admin';
 import { invitationHandlers } from './invitations';
+import { joinHandlers } from './join';
 import { meHandlers } from './me';
 import { platformHandlers } from './platform';
 
@@ -18,5 +20,7 @@ export function createHandlers(deps: AppDeps): Partial<Record<string, RouteHandl
     ...meHandlers(services),
     ...platformHandlers(services),
     ...invitationHandlers(deps, services),
+    ...gymAdminHandlers(services),
+    ...joinHandlers(services),
   };
 }

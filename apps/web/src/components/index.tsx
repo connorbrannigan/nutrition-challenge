@@ -1,4 +1,10 @@
-import { type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, useId } from 'react';
+import {
+  type ButtonHTMLAttributes,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  useId,
+} from 'react';
 import { Link as RouterLink, type LinkProps } from 'react-router';
 
 import styles from './components.module.css';
@@ -76,6 +82,31 @@ export function PasswordField(
   props: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & { label: string; error?: string },
 ) {
   return <TextField type="password" {...props} />;
+}
+
+export function SelectField({
+  label,
+  options,
+  ...props
+}: SelectHTMLAttributes<HTMLSelectElement> & {
+  label: string;
+  options: { value: string; label: string }[];
+}) {
+  const id = useId();
+  return (
+    <div className={styles.field}>
+      <label className={styles.label} htmlFor={id}>
+        {label}
+      </label>
+      <select id={id} className={styles.input} {...props}>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
 }
 
 /** An error about the whole form, announced to screen readers. */

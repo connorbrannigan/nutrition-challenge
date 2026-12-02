@@ -14,6 +14,7 @@ export interface PendingInvitation {
 export interface InvitationPorts {
   /** A pending, unexpired invitation to an active gym. */
   findPendingInvitation(tokenHash: Buffer, now: Date): Promise<PendingInvitation | undefined>;
+  findPendingInvitationById(id: string, now: Date): Promise<PendingInvitation | undefined>;
   personIdByEmail(email: string): Promise<string | undefined>;
   emailOf(personId: string): Promise<string>;
   /** Each returns 'gone' if the invitation stopped being pending (single use). */
@@ -116,6 +117,34 @@ export class InvitationAcceptanceService {
     if ((await this.ports.decline(inv.id, this.ports.now())) === 'gone') {
       throw new NotFoundError();
     }
+  }
+
+  /** In the app (FR-010): only invitations to the signed-in person's own email. */
+  async acceptInApp(invitationId: string, personId: string): Promise<void> {
+    const inv = await this.findOwn(invitationId, personId);
+    const result = await this.ports.acceptForExisting({
+      invitationId: inv.id,
+      gymId: inv.gymId,
+      role: inv.role,
+      personId,
+      now: this.ports.now(),
+    });
+    if (result === 'gone') throw new NotFoundError();
+  }
+
+  async declineInApp(invitationId: string, personId: string): Promise<void> {
+    const inv = await this.findOwn(invitationId, personId);
+    if ((await this.ports.decline(inv.id, this.ports.now())) === 'gone') {
+      throw new NotFoundError();
+    }
+  }
+
+  /** Someone else's invitation looks the same as one that does not exist (FR-002). */
+  private async findOwn(invitationId: string, personId: string): Promise<PendingInvitation> {
+    const inv = await this.ports.findPendingInvitationById(invitationId, this.ports.now());
+    const email = inv && (await this.ports.emailOf(personId));
+    if (!inv || email?.toLowerCase() !== inv.email.toLowerCase()) throw new NotFoundError();
+    return inv;
   }
 
   private async find(token: string): Promise<PendingInvitation> {
