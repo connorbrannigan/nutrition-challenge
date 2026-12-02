@@ -287,14 +287,14 @@ this phase is complete.
 
 ### Tests for User Story 7 (MANDATORY - write first) ⚠️
 
-- [ ] T125 [P] [US7] Integration tests in `apps/api/tests/integration/me/delete-account.test.ts`: US7-1 correct password → 204, signed out, person, memberships, join requests, sessions and tokens gone, pending invitations to the email revoked, absent from every member list (FR-033); wrong password → 403; US7-2 only admin of an active gym → 409 `ONLY_ADMIN` (FR-034)
-- [ ] T126 [P] [US7] Web test in `apps/web/tests/pages/DeleteAccountSection.test.tsx` (confirmation with password, only-admin message)
+- [X] T125 [P] [US7] Integration tests in `apps/api/tests/integration/me/delete-account.test.ts`: US7-1 correct password → 204, signed out, person, memberships, join requests, sessions and tokens gone, pending invitations to the email revoked, absent from every member list (FR-033); wrong password → 403; US7-2 only admin of an active gym → 409 `ONLY_ADMIN` (FR-034)
+- [X] T126 [P] [US7] Web test in `apps/web/tests/pages/DeleteAccountSection.test.tsx` (confirmation with password, only-admin message)
 
 ### Implementation for User Story 7
 
-- [ ] T127 [US7] Implement `AccountDeletionService` in `apps/api/src/domain/accounts/deletion.ts` (lock admin memberships, check FR-034, delete person relying on cascades from data-model.md "Deletion behaviour", revoke invitations by email)
-- [ ] T128 [US7] Implement the `deleteAccount` handler in `apps/api/src/http/handlers/me.ts`
-- [ ] T129 [P] [US7] Implement `apps/web/src/pages/DeleteAccountSection.tsx` and add it to `apps/web/src/pages/ProfilePage.tsx`
+- [X] T127 [US7] Implement `AccountDeletionService` in `apps/api/src/domain/accounts/deletion.ts` (lock admin memberships, check FR-034, delete person relying on cascades from data-model.md "Deletion behaviour", revoke invitations by email)
+- [X] T128 [US7] Implement the `deleteAccount` handler in `apps/api/src/http/handlers/me.ts`
+- [X] T129 [P] [US7] Implement `apps/web/src/pages/DeleteAccountSection.tsx` and add it to `apps/web/src/pages/ProfilePage.tsx`
 
 **Checkpoint**: All seven user stories are independently functional.
 

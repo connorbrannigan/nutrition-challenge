@@ -34,6 +34,7 @@ import {
 } from '../db/repositories/people';
 import { createSession, deleteOtherSessions } from '../db/repositories/sessions';
 import { type Scoped, withGymScope, withPersonScope } from '../db/scope';
+import { AccountDeletionService } from '../domain/accounts/deletion';
 import { EmailConfirmationService } from '../domain/accounts/email-confirmation';
 import { MeService } from '../domain/accounts/me';
 import { PasswordResetService } from '../domain/accounts/password-reset';
@@ -58,6 +59,7 @@ import {
   completePasswordReset,
   confirmEmailToken,
   createJoinLinkSignUp,
+  deletePerson,
   findPersonForSignIn,
   passwordHashOf,
   personIdByEmail,
@@ -269,8 +271,16 @@ export function createServices(deps: AppDeps) {
     now: deps.now,
   });
 
+  const accountDeletion = new AccountDeletionService({
+    passwordHashOf: (personId) => passwordHashOf(deps.platform, personId),
+    verifyPassword,
+    deleteAccount: (personId, now) => deletePerson(deps.platform, personId, now),
+    now: deps.now,
+  });
+
   return {
     signIn,
+    accountDeletion,
     passwordReset,
     me,
     gyms,

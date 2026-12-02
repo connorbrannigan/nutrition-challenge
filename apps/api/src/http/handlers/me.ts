@@ -1,11 +1,13 @@
 import type { FastifyRequest, RouteHandlerMethod } from 'fastify';
 
+import type { AppDeps } from '../deps';
 import type { Services } from '../services';
+import { clearSessionCookie } from '../session-cookie';
 import { type Body, callerOf } from './types';
 
 const params = (req: FastifyRequest) => req.params as { gymId: string; invitationId: string };
 
-export function meHandlers(services: Services) {
+export function meHandlers(deps: AppDeps, services: Services) {
   const getMe: RouteHandlerMethod = async (req) => services.me.get(callerOf(req).personId);
 
   const setCurrentGym: RouteHandlerMethod = async (req, reply) => {
@@ -27,6 +29,14 @@ export function meHandlers(services: Services) {
     const { currentPassword, newPassword } = req.body as Body<'changePassword'>;
     const { personId, sessionId } = callerOf(req);
     await services.profile.changePassword(personId, sessionId, currentPassword, newPassword);
+    return reply.code(204).send();
+  };
+
+  /** FR-033: sessions go with the account; the cookie is cleared too. */
+  const deleteAccount: RouteHandlerMethod = async (req, reply) => {
+    const { password } = req.body as Body<'deleteAccount'>;
+    await services.accountDeletion.delete(callerOf(req).personId, password);
+    clearSessionCookie(reply, deps);
     return reply.code(204).send();
   };
 
@@ -54,6 +64,7 @@ export function meHandlers(services: Services) {
     updateProfile,
     requestEmailChange,
     changePassword,
+    deleteAccount,
     leaveGym,
     acceptInvitationInApp,
     declineInvitationInApp,

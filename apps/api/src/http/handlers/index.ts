@@ -17,7 +17,7 @@ export function createHandlers(deps: AppDeps): Partial<Record<string, RouteHandl
   const services = createServices(deps);
   return {
     ...authHandlers(deps, services),
-    ...meHandlers(services),
+    ...meHandlers(deps, services),
     ...platformHandlers(services),
     ...invitationHandlers(deps, services),
     ...gymAdminHandlers(services),

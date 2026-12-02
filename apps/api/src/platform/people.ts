@@ -152,3 +152,46 @@ export const completePasswordReset = (
     await trx.deleteFrom('sessions').where('person_id', '=', token.person_id).execute();
     return true;
   });
+
+/**
+ * Account deletion (FR-033, FR-034, data-model.md "Deletion behaviour"). Platform-only because
+ * it must count other people's admin memberships and revoke gym-owned invitations.
+ */
+export const deletePerson = (platform: PlatformDatabase, personId: string, now: Date) =>
+  platform.transaction().execute(async (trx) => {
+    const adminGyms = trx
+      .selectFrom('memberships')
+      .innerJoin('gyms', 'gyms.id', 'memberships.gym_id')
+      .select('gyms.id')
+      .where('memberships.person_id', '=', personId)
+      .where('memberships.role', '=', 'admin')
+      .where('gyms.status', '=', 'active');
+    // Lock every admin membership of those gyms so a concurrent demotion cannot slip through.
+    const admins = await trx
+      .selectFrom('memberships')
+      .innerJoin('gyms', 'gyms.id', 'memberships.gym_id')
+      .select(['memberships.gym_id', 'memberships.person_id', 'gyms.name'])
+      .where('memberships.role', '=', 'admin')
+      .where('memberships.gym_id', 'in', adminGyms)
+      .forUpdate('memberships')
+      .execute();
+    const onlyAdminOf = [...new Set(admins.map((a) => a.gym_id))]
+      .filter((gymId) => admins.filter((a) => a.gym_id === gymId).length === 1)
+      .map((gymId) => admins.find((a) => a.gym_id === gymId)?.name ?? '')
+      .sort();
+    if (onlyAdminOf.length > 0) return { onlyAdminOf };
+
+    const person = await trx
+      .selectFrom('people')
+      .select('email')
+      .where('id', '=', personId)
+      .executeTakeFirstOrThrow();
+    await trx
+      .updateTable('invitations')
+      .set({ status: 'revoked', responded_at: now })
+      .where('email', '=', person.email)
+      .where('status', '=', 'pending')
+      .execute();
+    await trx.deleteFrom('people').where('id', '=', personId).execute();
+    return 'deleted' as const;
+  });

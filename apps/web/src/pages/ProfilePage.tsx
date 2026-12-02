@@ -15,8 +15,9 @@ import {
   TextField,
 } from '../components';
 import { AppHeader } from '../components/AppHeader';
+import { DeleteAccountSection } from './DeleteAccountSection';
 
-/** One profile across all gyms (FR-027 to FR-030) and changing the password (US6-4). */
+/** One profile across all gyms (FR-027 to FR-030), password change (US6-4), deletion (US7). */
 export function ProfilePage() {
   const { me } = useAuth();
   if (!me) return null;
@@ -26,6 +27,7 @@ export function ProfilePage() {
       <NamesForm firstName={me.profile.firstName} lastName={me.profile.lastName} />
       <EmailForm email={me.profile.email} />
       <PasswordForm />
+      <DeleteAccountSection />
     </Page>
   );
 }

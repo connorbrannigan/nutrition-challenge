@@ -75,7 +75,12 @@ export const endpointMatrix: Record<string, EndpointCoverage | 'pending'> = {
     authorization: ['integration/me/password-change.test.ts'],
     crossTenant: 'n/a: changes only the signed-in person’s own password',
   },
-  deleteAccount: 'pending',
+  deleteAccount: {
+    success: ['integration/me/delete-account.test.ts'],
+    validation: ['integration/me/delete-account.test.ts'],
+    authorization: ['integration/me/delete-account.test.ts'],
+    crossTenant: 'n/a: deletes only the signed-in person’s own account',
+  },
   leaveGym: {
     success: ['integration/me/invitations-and-leave.test.ts'],
     validation: ['integration/me/invitations-and-leave.test.ts'],
