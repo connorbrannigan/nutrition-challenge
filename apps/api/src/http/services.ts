@@ -1,3 +1,4 @@
+import { issueEmailToken } from '../db/repositories/email-tokens';
 import {
   findPendingInvitation,
   getInvitation,
@@ -30,6 +31,7 @@ import { createSession } from '../db/repositories/sessions';
 import { type Scoped, withGymScope, withPersonScope } from '../db/scope';
 import { EmailConfirmationService } from '../domain/accounts/email-confirmation';
 import { MeService } from '../domain/accounts/me';
+import { PasswordResetService } from '../domain/accounts/password-reset';
 import { SignInService } from '../domain/accounts/sign-in';
 import type { InGym } from '../domain/gym-scope';
 import { GymService } from '../domain/gyms/gyms';
@@ -47,6 +49,7 @@ import { findActiveJoinLink } from '../platform/join-links';
 import { findPendingInvitationById, joinRequestsOf, pendingInvitationsFor } from '../platform/me';
 import { platformOrchestratorPorts } from '../platform/orchestrators';
 import {
+  completePasswordReset,
   confirmSignUpEmail,
   createJoinLinkSignUp,
   findPersonForSignIn,
@@ -212,8 +215,28 @@ export function createServices(deps: AppDeps) {
     now: deps.now,
   });
 
+  const passwordReset = new PasswordResetService({
+    recentRequests: (email, since) => attemptsSince(deps.platform, 'reset_request', email, since),
+    recordRequest: async (email, at) => {
+      await recordAttempt(deps.platform, 'reset_request', email, at);
+    },
+    personIdByEmail: (email) => personIdByEmail(deps.platform, email),
+    issueToken: async (personId, tokenHash, now) => {
+      await withPersonScope(deps.db, personId, (trx) =>
+        issueEmailToken(trx, { personId, purpose: 'password_reset', tokenHash, now }),
+      );
+    },
+    completeReset: (tokenHash, passwordHash, now) =>
+      completePasswordReset(deps.platform, tokenHash, passwordHash, now),
+    hashPassword,
+    sendEmail,
+    appBaseUrl,
+    now: deps.now,
+  });
+
   return {
     signIn,
+    passwordReset,
     me,
     gyms,
     orchestrators,

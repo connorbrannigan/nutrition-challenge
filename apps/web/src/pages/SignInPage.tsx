@@ -3,7 +3,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router';
 
 import { api } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
-import { Button, FormError, Page, PasswordField, Stack, TextField } from '../components';
+import { Button, FormError, Link, Page, PasswordField, Stack, TextField } from '../components';
 
 export function SignInPage() {
   const { me, refresh } = useAuth();
@@ -73,6 +73,7 @@ export function SignInPage() {
           </Button>
         </Stack>
       </form>
+      <Link to="/forgot-password">Forgot your password?</Link>
     </Page>
   );
 }

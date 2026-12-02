@@ -90,3 +90,37 @@ export const confirmSignUpEmail = (platform: PlatformDatabase, tokenHash: Buffer
       .execute();
     return true;
   });
+
+/**
+ * Completes a password reset (FR-023, FR-024): uses the token, sets the password and ends all
+ * sessions. The emailed link proves the address, so it also confirms an unconfirmed sign-up.
+ */
+export const completePasswordReset = (
+  platform: PlatformDatabase,
+  tokenHash: Buffer,
+  passwordHash: string,
+  now: Date,
+) =>
+  platform.transaction().execute(async (trx) => {
+    const token = await trx
+      .updateTable('email_tokens')
+      .set({ used_at: now })
+      .where('token_hash', '=', tokenHash)
+      .where('purpose', '=', 'password_reset')
+      .where('used_at', 'is', null)
+      .where('expires_at', '>', now)
+      .returning('person_id')
+      .executeTakeFirst();
+    if (!token) return false;
+    await trx
+      .updateTable('people')
+      .set((eb) => ({
+        password_hash: passwordHash,
+        email_confirmed_at: eb.fn.coalesce('email_confirmed_at', eb.val(now)),
+        updated_at: now,
+      }))
+      .where('id', '=', token.person_id)
+      .execute();
+    await trx.deleteFrom('sessions').where('person_id', '=', token.person_id).execute();
+    return true;
+  });

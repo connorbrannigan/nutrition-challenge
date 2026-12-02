@@ -27,5 +27,20 @@ export function authHandlers(deps: AppDeps, services: Services) {
     return reply.code(204).send();
   };
 
-  return { signIn, signOut, confirmEmail };
+  const requestPasswordReset: RouteHandlerMethod = async (req, reply) => {
+    const result = await services.passwordReset.request(
+      (req.body as Body<'requestPasswordReset'>).email,
+    );
+    // Same response either way (FR-022); log without the address (FR-032).
+    if (result === 'email_failed') req.log.warn('password reset email could not be sent');
+    return reply.code(202).send();
+  };
+
+  const resetPassword: RouteHandlerMethod = async (req, reply) => {
+    const { token, newPassword } = req.body as Body<'resetPassword'>;
+    await services.passwordReset.complete(token, newPassword);
+    return reply.code(204).send();
+  };
+
+  return { signIn, signOut, confirmEmail, requestPasswordReset, resetPassword };
 }

@@ -81,6 +81,8 @@ paths:
     post:
       tags: [auth]
       operationId: requestPasswordReset
+      # Per source address (FR-025); the per-email limit (3 per hour) is in the service.
+      x-fastify-config: { rateLimit: { max: 30, timeWindow: 900000 } }
       security: []
       description: FR-022, FR-025. Same response whether or not the email is registered.
       requestBody:

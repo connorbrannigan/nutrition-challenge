@@ -240,15 +240,15 @@ this phase is complete.
 
 ### Tests for User Story 5 (MANDATORY - write first) ⚠️
 
-- [ ] T110 [P] [US5] Integration tests in `apps/api/tests/integration/auth/password-reset.test.ts`: US5-1 identical 202 for registered and unknown emails (FR-022); US5-2 email sent only for registered accounts with a token expiring in 1 hour (`data-model.md email_tokens.expires_at`, FR-023); US5-3 valid token + valid password → 204, old password fails, all sessions ended (FR-024); password rules enforced (FR-026); US5-4 expired or used token → 400; a newer request invalidates the older token; US5-5 more than 3 requests per email per hour or per-source limit → 429 (FR-025)
-- [ ] T111 [P] [US5] Unit tests for `PasswordResetService` in `apps/api/tests/unit/accounts/password-reset.test.ts`
-- [ ] T112 [P] [US5] Web tests in `apps/web/tests/pages/ForgotPasswordPage.test.tsx` and `apps/web/tests/pages/ResetPasswordPage.test.tsx` (same message for any email; password rule errors; expired-link message with a way to request again)
+- [X] T110 [P] [US5] Integration tests in `apps/api/tests/integration/auth/password-reset.test.ts`: US5-1 identical 202 for registered and unknown emails (FR-022); US5-2 email sent only for registered accounts with a token expiring in 1 hour (`data-model.md email_tokens.expires_at`, FR-023); US5-3 valid token + valid password → 204, old password fails, all sessions ended (FR-024); password rules enforced (FR-026); US5-4 expired or used token → 400; a newer request invalidates the older token; US5-5 more than 3 requests per email per hour or per-source limit → 429 (FR-025)
+- [X] T111 [P] [US5] Unit tests for `PasswordResetService` in `apps/api/tests/unit/accounts/password-reset.test.ts`
+- [X] T112 [P] [US5] Web tests in `apps/web/tests/pages/ForgotPasswordPage.test.tsx` and `apps/web/tests/pages/ResetPasswordPage.test.tsx` (same message for any email; password rule errors; expired-link message with a way to request again)
 
 ### Implementation for User Story 5
 
-- [ ] T113 [US5] Implement `PasswordResetService` (request with per-email limit via `data-model.md auth_attempts.kind` = `reset_request`; complete with `data-model.md email_tokens.purpose` = `password_reset`, `email_tokens.used_at`) in `apps/api/src/domain/accounts/password-reset.ts` (FR-022–FR-026)
-- [ ] T114 [US5] Implement handlers `requestPasswordReset` and `resetPassword` in `apps/api/src/http/handlers/auth.ts`
-- [ ] T115 [P] [US5] Implement `apps/web/src/pages/ForgotPasswordPage.tsx` and `apps/web/src/pages/ResetPasswordPage.tsx` (route `/reset-password/:token`), with a link from the sign-in page
+- [X] T113 [US5] Implement `PasswordResetService` (request with per-email limit via `data-model.md auth_attempts.kind` = `reset_request`; complete with `data-model.md email_tokens.purpose` = `password_reset`, `email_tokens.used_at`) in `apps/api/src/domain/accounts/password-reset.ts` (FR-022–FR-026)
+- [X] T114 [US5] Implement handlers `requestPasswordReset` and `resetPassword` in `apps/api/src/http/handlers/auth.ts`
+- [X] T115 [P] [US5] Implement `apps/web/src/pages/ForgotPasswordPage.tsx` and `apps/web/src/pages/ResetPasswordPage.tsx` (route `/reset-password/:token`), with a link from the sign-in page
 
 **Checkpoint**: Forgotten passwords no longer need an admin.
 

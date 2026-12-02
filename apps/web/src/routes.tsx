@@ -7,11 +7,13 @@ import { JoinRequestsPage } from './pages/admin/JoinRequestsPage';
 import { MembersPage } from './pages/admin/MembersPage';
 import { ChooseGymPage } from './pages/ChooseGymPage';
 import { ConfirmEmailPage } from './pages/ConfirmEmailPage';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { GymHomePage } from './pages/GymHomePage';
 import { JoinPage } from './pages/JoinPage';
 import { MyGymsPage } from './pages/MyGymsPage';
 import { GymsPage } from './pages/platform/GymsPage';
 import { OrchestratorsPage } from './pages/platform/OrchestratorsPage';
+import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { SignInPage } from './pages/SignInPage';
 
 /** Sends signed-out people to sign in, remembering where they were going. */
@@ -59,6 +61,8 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/sign-in" element={<SignInPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
       <Route path="/invitations/:token" element={<AcceptInvitationPage />} />
       <Route path="/join/:token" element={<JoinPage />} />
       <Route path="/confirm-email/:token" element={<ConfirmEmailPage />} />

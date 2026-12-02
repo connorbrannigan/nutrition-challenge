@@ -27,8 +27,18 @@ export const endpointMatrix: Record<string, EndpointCoverage | 'pending'> = {
     authorization: ['integration/auth/sign-out.test.ts'],
     crossTenant: 'n/a: ends only the session that made the request',
   },
-  requestPasswordReset: 'pending',
-  resetPassword: 'pending',
+  requestPasswordReset: {
+    success: ['integration/auth/password-reset.test.ts'],
+    validation: ['integration/auth/password-reset.test.ts'],
+    authorization: ['integration/auth/password-reset.test.ts'],
+    crossTenant: 'n/a: public; the response is the same for every email',
+  },
+  resetPassword: {
+    success: ['integration/auth/password-reset.test.ts'],
+    validation: ['integration/auth/password-reset.test.ts'],
+    authorization: 'n/a: public; the unguessable token is the credential',
+    crossTenant: 'n/a: changes only the account the token was issued for',
+  },
   confirmEmail: {
     success: ['integration/join/sign-up.test.ts'],
     validation: ['integration/join/sign-up.test.ts', 'contract/gym-admin.test.ts'],
