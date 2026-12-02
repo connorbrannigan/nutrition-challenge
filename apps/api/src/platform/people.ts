@@ -70,26 +70,54 @@ export async function createJoinLinkSignUp(
   }
 }
 
-/** Confirms a sign-up from its emailed link (FR-037); false if the link is not valid. */
-export const confirmSignUpEmail = (platform: PlatformDatabase, tokenHash: Buffer, now: Date) =>
-  platform.transaction().execute(async (trx) => {
-    const token = await trx
-      .updateTable('email_tokens')
-      .set({ used_at: now })
-      .where('token_hash', '=', tokenHash)
-      .where('purpose', '=', 'email_confirmation')
-      .where('used_at', 'is', null)
-      .where('expires_at', '>', now)
-      .returning('person_id')
-      .executeTakeFirst();
-    if (!token) return false;
-    await trx
-      .updateTable('people')
-      .set({ email_confirmed_at: now, updated_at: now })
-      .where('id', '=', token.person_id)
-      .execute();
-    return true;
-  });
+/**
+ * Uses an emailed confirmation link (FR-030, FR-037): confirms a join-link sign-up, or applies
+ * an email change. 'email_taken' if the new address now belongs to another account; the token
+ * is then left unused (the transaction rolls back).
+ */
+export async function confirmEmailToken(
+  platform: PlatformDatabase,
+  tokenHash: Buffer,
+  now: Date,
+): Promise<'ok' | 'invalid' | 'email_taken'> {
+  try {
+    return await platform.transaction().execute(async (trx) => {
+      const token = await trx
+        .updateTable('email_tokens')
+        .set({ used_at: now })
+        .where('token_hash', '=', tokenHash)
+        .where('purpose', 'in', ['email_confirmation', 'email_change'])
+        .where('used_at', 'is', null)
+        .where('expires_at', '>', now)
+        .returning(['person_id', 'new_email'])
+        .executeTakeFirst();
+      if (!token) return 'invalid' as const;
+      await trx
+        .updateTable('people')
+        .set((eb) => ({
+          ...(token.new_email ? { email: token.new_email } : {}),
+          email_confirmed_at: eb.fn.coalesce('email_confirmed_at', eb.val(now)),
+          updated_at: now,
+        }))
+        .where('id', '=', token.person_id)
+        .execute();
+      return 'ok' as const;
+    });
+  } catch (err) {
+    if (isUniqueViolation(err, 'people_email_key')) return 'email_taken';
+    throw err;
+  }
+}
+
+/** For re-entering a password (email change, password change, deletion). */
+export const passwordHashOf = async (platform: PlatformDatabase, personId: string) =>
+  (
+    await platform
+      .selectFrom('people')
+      .select('password_hash')
+      .where('id', '=', personId)
+      .executeTakeFirstOrThrow()
+  ).password_hash;
 
 /**
  * Completes a password reset (FR-023, FR-024): uses the token, sets the password and ends all

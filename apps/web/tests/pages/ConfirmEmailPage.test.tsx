@@ -16,13 +16,13 @@ function render(reply: Routes[string]) {
   return api;
 }
 
-it('confirms only when the person clicks, then offers sign-in (FR-037)', async () => {
+it('confirms only when the person clicks, then continues (FR-030, FR-037)', async () => {
   const api = render({ status: 204 });
   const button = await screen.findByRole('button', { name: 'Confirm my email' });
   expect(api.calls.filter((c) => c.method === 'POST')).toEqual([]);
   await userEvent.click(button);
-  expect(await screen.findByText(/Your email is confirmed/)).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Sign in' })).toBeInTheDocument();
+  expect(await screen.findByText(/Your email address is confirmed/)).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Continue' })).toHaveAttribute('href', '/');
   expect(api.calls.find((c) => c.method === 'POST')?.body).toEqual({ token: TOKEN });
 });
 

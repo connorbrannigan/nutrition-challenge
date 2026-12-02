@@ -26,12 +26,18 @@ import {
   lockAdminIds,
   setMemberRole,
 } from '../db/repositories/memberships';
-import { getOwnPerson, setOwnLastGym } from '../db/repositories/people';
-import { createSession } from '../db/repositories/sessions';
+import {
+  getOwnPerson,
+  setOwnLastGym,
+  setOwnPasswordHash,
+  updateOwnNames,
+} from '../db/repositories/people';
+import { createSession, deleteOtherSessions } from '../db/repositories/sessions';
 import { type Scoped, withGymScope, withPersonScope } from '../db/scope';
 import { EmailConfirmationService } from '../domain/accounts/email-confirmation';
 import { MeService } from '../domain/accounts/me';
 import { PasswordResetService } from '../domain/accounts/password-reset';
+import { ProfileService } from '../domain/accounts/profile';
 import { SignInService } from '../domain/accounts/sign-in';
 import type { InGym } from '../domain/gym-scope';
 import { GymService } from '../domain/gyms/gyms';
@@ -50,9 +56,10 @@ import { findPendingInvitationById, joinRequestsOf, pendingInvitationsFor } from
 import { platformOrchestratorPorts } from '../platform/orchestrators';
 import {
   completePasswordReset,
-  confirmSignUpEmail,
+  confirmEmailToken,
   createJoinLinkSignUp,
   findPersonForSignIn,
+  passwordHashOf,
   personIdByEmail,
 } from '../platform/people';
 import { hashPassword, verifyPassword } from '../security/passwords';
@@ -211,7 +218,35 @@ export function createServices(deps: AppDeps) {
   });
 
   const emailConfirmation = new EmailConfirmationService({
-    confirmSignUp: (tokenHash, now) => confirmSignUpEmail(deps.platform, tokenHash, now),
+    confirm: (tokenHash, now) => confirmEmailToken(deps.platform, tokenHash, now),
+    now: deps.now,
+  });
+
+  const profile = new ProfileService({
+    updateNames: (personId, names) =>
+      withPersonScope(deps.db, personId, (trx) => updateOwnNames(trx, personId, names, deps.now())),
+    passwordHashOf: (personId) => passwordHashOf(deps.platform, personId),
+    verifyPassword,
+    hashPassword,
+    issueEmailChange: async (personId, newEmail, tokenHash) => {
+      await withPersonScope(deps.db, personId, (trx) =>
+        issueEmailToken(trx, {
+          personId,
+          purpose: 'email_change',
+          tokenHash,
+          newEmail,
+          now: deps.now(),
+        }),
+      );
+    },
+    setPassword: async (personId, keepSessionId, hash) => {
+      await withPersonScope(deps.db, personId, async (trx) => {
+        await setOwnPasswordHash(trx, personId, hash, deps.now());
+        await deleteOtherSessions(trx, personId, keepSessionId);
+      });
+    },
+    sendEmail,
+    appBaseUrl,
     now: deps.now,
   });
 
@@ -246,6 +281,7 @@ export function createServices(deps: AppDeps) {
     joinLinks,
     joinRequests,
     emailConfirmation,
+    profile,
   };
 }
 

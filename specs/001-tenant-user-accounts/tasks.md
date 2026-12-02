@@ -262,18 +262,18 @@ this phase is complete.
 
 ### Tests for User Story 6 (MANDATORY - write first) ⚠️
 
-- [ ] T116 [P] [US6] Integration tests in `apps/api/tests/integration/me/profile.test.ts`: US6-1 update first/last name → visible in every gym (FR-027); US6-2 empty, whitespace-only or over-long names → 400 with per-field errors (`data-model.md people.first_name`, `people.last_name`, FR-029) (FR-028)
-- [ ] T117 [P] [US6] Integration tests in `apps/api/tests/integration/me/email-change.test.ts`: US6-3 request with correct password → 202, email unchanged until the link is used (`data-model.md email_tokens.new_email`, FR-030); wrong password → 403; new email already registered → confirmation fails without revealing it at request time; confirmation updates `data-model.md people.email`
-- [ ] T118 [P] [US6] Integration tests in `apps/api/tests/integration/me/password-change.test.ts`: US6-4 current password required (403 if wrong), new password rules (FR-026), other sessions ended but current kept (FR-024)
-- [ ] T119 [P] [US6] Integration tests in `apps/api/tests/integration/gym-admin/member-profile.test.ts`: US6-5 admin `getMember` returns the profile read-only (no write operation exists for it); admin of another gym → 404; orchestrator via platform endpoints never receives names (FR-008, FR-031)
-- [ ] T120 [P] [US6] Web tests in `apps/web/tests/pages/ProfilePage.test.tsx` (edit names, field errors, email change notice, password change) and `apps/web/tests/pages/admin/MemberDetailPage.test.tsx` (read-only view)
+- [X] T116 [P] [US6] Integration tests in `apps/api/tests/integration/me/profile.test.ts`: US6-1 update first/last name → visible in every gym (FR-027); US6-2 empty, whitespace-only or over-long names → 400 with per-field errors (`data-model.md people.first_name`, `people.last_name`, FR-029) (FR-028)
+- [X] T117 [P] [US6] Integration tests in `apps/api/tests/integration/me/email-change.test.ts`: US6-3 request with correct password → 202, email unchanged until the link is used (`data-model.md email_tokens.new_email`, FR-030); wrong password → 403; new email already registered → confirmation fails without revealing it at request time; confirmation updates `data-model.md people.email`
+- [X] T118 [P] [US6] Integration tests in `apps/api/tests/integration/me/password-change.test.ts`: US6-4 current password required (403 if wrong), new password rules (FR-026), other sessions ended but current kept (FR-024)
+- [X] T119 [P] [US6] Integration tests in `apps/api/tests/integration/gym-admin/member-profile.test.ts`: US6-5 admin `getMember` returns the profile read-only (no write operation exists for it); admin of another gym → 404; orchestrator via platform endpoints never receives names (FR-008, FR-031)
+- [X] T120 [P] [US6] Web tests in `apps/web/tests/pages/ProfilePage.test.tsx` (edit names, field errors, email change notice, password change) and `apps/web/tests/pages/admin/MemberDetailPage.test.tsx` (read-only view)
 
 ### Implementation for User Story 6
 
-- [ ] T121 [US6] Implement `ProfileService` (update names, request email change, confirm email change, change password) in `apps/api/src/domain/accounts/profile.ts` (FR-027–FR-030, FR-024)
-- [ ] T122 [US6] Extend `EmailConfirmationService` in `apps/api/src/domain/accounts/email-confirmation.ts` to handle `email_change` tokens
-- [ ] T123 [US6] Implement handlers `updateProfile`, `requestEmailChange`, `changePassword` in `apps/api/src/http/handlers/me.ts`
-- [ ] T124 [P] [US6] Implement `apps/web/src/pages/ProfilePage.tsx` (includes the My gyms section from US3) and `apps/web/src/pages/admin/MemberDetailPage.tsx`
+- [X] T121 [US6] Implement `ProfileService` (update names, request email change, confirm email change, change password) in `apps/api/src/domain/accounts/profile.ts` (FR-027–FR-030, FR-024)
+- [X] T122 [US6] Extend `EmailConfirmationService` in `apps/api/src/domain/accounts/email-confirmation.ts` to handle `email_change` tokens
+- [X] T123 [US6] Implement handlers `updateProfile`, `requestEmailChange`, `changePassword` in `apps/api/src/http/handlers/me.ts`
+- [X] T124 [P] [US6] Implement `apps/web/src/pages/ProfilePage.tsx` (includes the My gyms section from US3) and `apps/web/src/pages/admin/MemberDetailPage.tsx`
 
 **Checkpoint**: Profiles are self-managed and visible only where the spec allows.
 

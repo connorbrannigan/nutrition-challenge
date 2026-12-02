@@ -116,8 +116,10 @@ export function MembersPage() {
         {members.map((m) => (
           <ListItem key={m.personId}>
             <span>
-              {m.firstName} {m.lastName} · {m.email} ·{' '}
-              {m.role === 'admin' ? 'Admin' : 'Participant'}
+              <Link to={`/g/${gymId}/members/${m.personId}`}>
+                {m.firstName} {m.lastName}
+              </Link>{' '}
+              · {m.email} · {m.role === 'admin' ? 'Admin' : 'Participant'}
             </span>
             {m.personId !== me?.personId && (
               <Row>

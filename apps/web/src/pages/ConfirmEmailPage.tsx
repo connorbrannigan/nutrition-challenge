@@ -3,14 +3,16 @@ import { useParams } from 'react-router';
 
 import { api } from '../api/client';
 import { formErrorsFrom } from '../api/errors';
+import { useAuth } from '../auth/AuthProvider';
 import { Button, FormError, Link, Notice, Page } from '../components';
 
 /**
- * Confirms a join-link sign-up (FR-037). A button rather than on page load, so email link
+ * Confirms an email address: a join-link sign-up (FR-037) or a change of email (FR-030). A button rather than on page load, so email link
  * scanners that open pages do not use up the single-use link.
  */
 export function ConfirmEmailPage() {
   const token = useParams().token as string;
+  const { refresh } = useAuth();
   const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -23,6 +25,7 @@ export function ConfirmEmailPage() {
         error?.fieldErrors?.token ?? formErrorsFrom(error).form ?? 'Something went wrong.',
       );
     }
+    await refresh(); // a signed-in person's email may have changed
     setConfirmed(true);
   }
 
@@ -31,9 +34,10 @@ export function ConfirmEmailPage() {
       {confirmed ? (
         <>
           <Notice>
-            Your email is confirmed. A gym admin will review your request; you can sign in now.
+            Your email address is confirmed. If you asked to join a gym, an admin will review your
+            request.
           </Notice>
-          <Link to="/sign-in">Sign in</Link>
+          <Link to="/">Continue</Link>
         </>
       ) : (
         <Button onClick={() => void confirm()}>Confirm my email</Button>

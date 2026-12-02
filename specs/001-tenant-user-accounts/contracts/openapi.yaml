@@ -238,6 +238,11 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+        '502':
+          description: The confirmation email could not be sent; try again (code `EMAIL_FAILED`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 
   /v1/me/password:
     post:

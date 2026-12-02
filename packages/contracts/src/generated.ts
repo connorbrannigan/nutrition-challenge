@@ -1070,6 +1070,15 @@ export interface operations {
           'application/json': components['schemas']['Error'];
         };
       };
+      /** @description The confirmation email could not be sent; try again (code `EMAIL_FAILED`). */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
     };
   };
   changePassword: {

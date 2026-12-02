@@ -50,6 +50,10 @@ it('lists members; no role or remove buttons on yourself (US3-3)', async () => {
   const pat = await row('Pat Lee');
   expect(pat).toHaveTextContent('Participant');
   expect(within(pat).getByRole('button', { name: 'Make admin' })).toBeInTheDocument();
+  expect(within(pat).getByRole('link', { name: 'Pat Lee' })).toHaveAttribute(
+    'href',
+    `/g/${GYM}/members/${PAT}`,
+  );
 });
 
 it('invites by email and role, then shows the invitation (US3-1)', async () => {

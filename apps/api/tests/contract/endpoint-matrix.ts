@@ -57,9 +57,24 @@ export const endpointMatrix: Record<string, EndpointCoverage | 'pending'> = {
     authorization: ['integration/me/current-gym.test.ts'],
     crossTenant: ['integration/me/current-gym.test.ts'],
   },
-  updateProfile: 'pending',
-  requestEmailChange: 'pending',
-  changePassword: 'pending',
+  updateProfile: {
+    success: ['integration/me/profile.test.ts'],
+    validation: ['integration/me/profile.test.ts'],
+    authorization: ['integration/me/profile.test.ts'],
+    crossTenant: ['integration/me/profile.test.ts'],
+  },
+  requestEmailChange: {
+    success: ['integration/me/email-change.test.ts'],
+    validation: ['integration/me/email-change.test.ts'],
+    authorization: ['integration/me/email-change.test.ts'],
+    crossTenant: 'n/a: changes only the signed-in person’s own email',
+  },
+  changePassword: {
+    success: ['integration/me/password-change.test.ts'],
+    validation: ['integration/me/password-change.test.ts'],
+    authorization: ['integration/me/password-change.test.ts'],
+    crossTenant: 'n/a: changes only the signed-in person’s own password',
+  },
   deleteAccount: 'pending',
   leaveGym: {
     success: ['integration/me/invitations-and-leave.test.ts'],
@@ -122,7 +137,10 @@ export const endpointMatrix: Record<string, EndpointCoverage | 'pending'> = {
     crossTenant: ['integration/gym-admin/members.test.ts', 'isolation/gym-admin.test.ts'],
   },
   getMember: {
-    success: ['integration/gym-admin/members.test.ts'],
+    success: [
+      'integration/gym-admin/members.test.ts',
+      'integration/gym-admin/member-profile.test.ts',
+    ],
     validation: ['integration/gym-admin/members.test.ts'],
     authorization: ['integration/gym-admin/members.test.ts'],
     crossTenant: ['isolation/gym-admin.test.ts'],

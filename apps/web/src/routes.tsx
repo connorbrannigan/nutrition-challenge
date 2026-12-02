@@ -4,6 +4,7 @@ import { Navigate, Route, Routes, useLocation, useParams } from 'react-router';
 import { useAuth } from './auth/AuthProvider';
 import { AcceptInvitationPage } from './pages/AcceptInvitationPage';
 import { JoinRequestsPage } from './pages/admin/JoinRequestsPage';
+import { MemberDetailPage } from './pages/admin/MemberDetailPage';
 import { MembersPage } from './pages/admin/MembersPage';
 import { ChooseGymPage } from './pages/ChooseGymPage';
 import { ConfirmEmailPage } from './pages/ConfirmEmailPage';
@@ -13,6 +14,7 @@ import { JoinPage } from './pages/JoinPage';
 import { MyGymsPage } from './pages/MyGymsPage';
 import { GymsPage } from './pages/platform/GymsPage';
 import { OrchestratorsPage } from './pages/platform/OrchestratorsPage';
+import { ProfilePage } from './pages/ProfilePage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { SignInPage } from './pages/SignInPage';
 
@@ -67,9 +69,11 @@ export function AppRoutes() {
       <Route path="/join/:token" element={<JoinPage />} />
       <Route path="/confirm-email/:token" element={<ConfirmEmailPage />} />
       <Route path="/my-gyms" element={signedIn(<MyGymsPage />)} />
+      <Route path="/profile" element={signedIn(<ProfilePage />)} />
       <Route path="/choose-gym" element={signedIn(<ChooseGymPage />)} />
       <Route path="/g/:gymId" element={inGym(<GymHomePage />)} />
       <Route path="/g/:gymId/members" element={inGym(<MembersPage />)} />
+      <Route path="/g/:gymId/members/:personId" element={inGym(<MemberDetailPage />)} />
       <Route path="/g/:gymId/join-requests" element={inGym(<JoinRequestsPage />)} />
       <Route path="/platform/gyms" element={orchestrator(<GymsPage />)} />
       <Route path="/platform/orchestrators" element={orchestrator(<OrchestratorsPage />)} />

@@ -14,6 +14,22 @@ export function meHandlers(services: Services) {
     return reply.code(204).send();
   };
 
+  const updateProfile: RouteHandlerMethod = async (req) =>
+    services.profile.updateNames(callerOf(req).personId, req.body as Body<'updateProfile'>);
+
+  const requestEmailChange: RouteHandlerMethod = async (req, reply) => {
+    const { newEmail, currentPassword } = req.body as Body<'requestEmailChange'>;
+    await services.profile.requestEmailChange(callerOf(req).personId, newEmail, currentPassword);
+    return reply.code(202).send();
+  };
+
+  const changePassword: RouteHandlerMethod = async (req, reply) => {
+    const { currentPassword, newPassword } = req.body as Body<'changePassword'>;
+    const { personId, sessionId } = callerOf(req);
+    await services.profile.changePassword(personId, sessionId, currentPassword, newPassword);
+    return reply.code(204).send();
+  };
+
   const leaveGym: RouteHandlerMethod = async (req, reply) => {
     await services.memberships.leave({
       gymId: params(req).gymId,
@@ -32,5 +48,14 @@ export function meHandlers(services: Services) {
     return reply.code(204).send();
   };
 
-  return { getMe, setCurrentGym, leaveGym, acceptInvitationInApp, declineInvitationInApp };
+  return {
+    getMe,
+    setCurrentGym,
+    updateProfile,
+    requestEmailChange,
+    changePassword,
+    leaveGym,
+    acceptInvitationInApp,
+    declineInvitationInApp,
+  };
 }
