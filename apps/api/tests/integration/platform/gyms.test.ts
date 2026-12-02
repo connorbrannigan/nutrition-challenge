@@ -48,7 +48,7 @@ describe('US2-1: create a gym (FR-003, FR-004)', () => {
     expect(mail?.text).toContain('as an admin');
   });
 
-  it('refuses a name already used, ignoring case (gyms.name)', async () => {
+  it('FR-001: refuses a name already used, ignoring case (gyms.name)', async () => {
     await createGym({ name: 'Unique Gym', adminEmail: 'a@unique.test' });
     const res = await createGym({ name: 'UNIQUE gym', adminEmail: 'b@unique.test' });
     expect(res.statusCode).toBe(409);

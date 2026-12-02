@@ -32,7 +32,7 @@ const signIn = (email: string, password: string) =>
 const resetLink = (email: string) =>
   /\/reset-password\/([A-Za-z0-9_-]{43})/.exec(api.email.to(email).at(-1)?.text ?? '')?.[1] ?? '';
 
-it('US5-1 / US5-2: same 202 for any email; only registered accounts get a 1-hour link', async () => {
+it('US5-1 / US5-2: same 202 for any email; only registered accounts get a 1-hour link (FR-023)', async () => {
   const person = await f.person();
   const known = await requestReset(person.email);
   const unknown = await requestReset('nobody@unknown.test');
@@ -78,7 +78,7 @@ it('FR-026: enforces the password rules and leaves the link usable', async () =>
 });
 
 describe('US5-4: refused links', () => {
-  it('a used link is refused', async () => {
+  it('FR-023: a used link is refused', async () => {
     const person = await f.person();
     await requestReset(person.email);
     const token = resetLink(person.email);
@@ -128,7 +128,7 @@ it('still answers 202 when the email cannot be sent', async () => {
   expect((await requestReset(person.email)).statusCode).toBe(202);
 });
 
-it('US5-5: more than 3 requests per email per hour → 429, the same for unknown emails', async () => {
+it('US5-5: more than 3 requests per email per hour → 429, the same for unknown emails (FR-025)', async () => {
   const person = await f.person();
   for (const email of [person.email, 'ghost@unknown.test']) {
     for (let i = 0; i < 3; i++) expect((await requestReset(email)).statusCode).toBe(202);
@@ -140,7 +140,7 @@ it('US5-5: more than 3 requests per email per hour → 429, the same for unknown
 });
 
 // Runs last: it uses up this source address's allowance.
-it('US5-5: limits requests per source address', async () => {
+it('US5-5: limits requests per source address (FR-025)', async () => {
   let res;
   for (let i = 0; i < 31; i++) res = await requestReset(`many-${i}@unknown.test`);
   expect(res?.statusCode).toBe(429);

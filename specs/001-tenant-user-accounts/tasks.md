@@ -304,13 +304,13 @@ this phase is complete.
 
 **Purpose**: Deployment, documentation and final validation
 
-- [ ] T130 [P] Create `deploy/compose.prod.yml` (api, caddy, postgres with volume, mounting the same `docker/postgres/init/01-roles.sh`), `deploy/Caddyfile` (TLS, static web, `/api` proxy, security headers) and `deploy/README.md` (provision the Akamai instance, request SMTP unblock, set secrets, migrate, bootstrap orchestrator, nightly `pg_dump` to Object Storage) (research R15)
-- [ ] T131 [P] Add a multi-stage `apps/api/Dockerfile` and a web build step producing `apps/web/dist` for Caddy
-- [ ] T132 [P] Update `README.md` with local setup and test commands pointing to `specs/001-tenant-user-accounts/quickstart.md`
-- [ ] T133 Review every acceptance scenario US1-1 … US7-2 and FR-001 … FR-046 against test names, confirm `apps/api/tests/contract/endpoint-matrix.ts` has no gaps; add any missing test (Principles I and II)
-- [ ] T134 Run `npm run test:coverage` and close gaps until 90% domain / 80% overall pass
+- [X] T130 [P] Create `deploy/compose.prod.yml` (api, caddy, postgres with volume, mounting the same `docker/postgres/init/01-roles.sh`), `deploy/Caddyfile` (TLS, static web, `/api` proxy, security headers) and `deploy/README.md` (provision the Akamai instance, request SMTP unblock, set secrets, migrate, bootstrap orchestrator, nightly `pg_dump` to Object Storage) (research R15)
+- [X] T131 [P] Add a multi-stage `apps/api/Dockerfile` and a web build step producing `apps/web/dist` for Caddy
+- [X] T132 [P] Update `README.md` with local setup and test commands pointing to `specs/001-tenant-user-accounts/quickstart.md`
+- [X] T133 Review every acceptance scenario US1-1 … US7-2 and FR-001 … FR-046 against test names, confirm `apps/api/tests/contract/endpoint-matrix.ts` has no gaps; add any missing test (Principles I and II)
+- [X] T134 Run `npm run test:coverage` and close gaps until 90% domain / 80% overall pass
 - [ ] T135 Run the quickstart walkthrough in `specs/001-tenant-user-accounts/quickstart.md` from the Windows browser at 390 × 844, timing SC-001, SC-002, SC-004, SC-007, SC-008 and SC-009; record results in the PR description
-- [ ] T136 Update spec, plan, data model and `packages/contracts/openapi.yaml` for anything that changed during implementation, so documents match the code
+- [X] T136 Update spec, plan, data model and `packages/contracts/openapi.yaml` for anything that changed during implementation, so documents match the code
 
 ---
 

@@ -43,7 +43,7 @@ module (orchestrators) and through membership lookups.
 | first_name | text | required, 1–100 chars after trimming (FR-029) |
 | last_name | text | required, 1–100 chars after trimming (FR-029) |
 | password_hash | text | argon2id hash (research R8); never returned by the API |
-| email_confirmed_at | timestamptz | null until confirmed; unconfirmed accounts cannot sign in |
+| email_confirmed_at | timestamptz | null until confirmed (sign-up link, or completing a password reset); unconfirmed accounts cannot sign in |
 | is_orchestrator | boolean | default false (FR-006) |
 | last_gym_id | uuid → gyms | nullable; gym used most recently (FR-020); set null on membership end |
 | signup_source | enum `invitation` \| `join_link` \| `bootstrap` | drives FR-045 cleanup |
@@ -198,7 +198,7 @@ Per-source (IP) limits are handled in memory (research R10).
 | Action | Effect |
 |--------|--------|
 | Delete own account (FR-033) | Deletes person → cascades memberships, join requests, sessions, email tokens. Pending invitations to that email are revoked. Blocked if the only admin of any active gym (FR-034). |
-| Remove member / leave gym (FR-009, FR-044) | Deletes the membership only; clears `last_gym_id` if it pointed at that gym. |
+| Remove member / leave gym (FR-009, FR-044) | Deletes the membership only. Leaving clears the person's `last_gym_id` if it pointed at that gym; after a removal by an admin (who cannot write another person's row under RLS), `Me` simply ignores a `last_gym_id` that is no longer one of the person's gyms. |
 | Deactivate gym (FR-005) | No deletion; status change only. |
 | Unconfirmed join-link account > 7 days (FR-045) | Deletes person and its pending request. |
 

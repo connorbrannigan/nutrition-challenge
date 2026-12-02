@@ -139,6 +139,11 @@ why, and what was rejected.
 - **Failure handling**: if sending fails, the API returns success to the user for
   enumeration-safe flows (FR-016, FR-022) but logs the failure without the address (FR-032);
   for admin-initiated invitations, the API returns an error so the admin can retry.
+  *Implemented as*: `502 EMAIL_FAILED` with nothing saved for creating a gym, inviting an admin
+  or member, resending an invitation, approving a join request and requesting an email change
+  (the email is sent inside the database transaction, before commit). Join-link sign-up and
+  password-reset requests answer `202` either way; a failed sign-up email also saves nothing,
+  so the person can simply try again.
 - **Alternatives considered**: Provider-specific HTTP SDKs (vendor lock-in for this stage).
 
 ## R12. Background jobs
@@ -189,6 +194,11 @@ why, and what was rejected.
   Object Storage. Deployment files live in `deploy/`.
 - **Rationale**: Meets the constitution (Akamai, config in repo, reproducible) at the expected
   load of about 110 people, with the fewest moving parts.
+- **Implemented as**: `deploy/compose.prod.yml`, `deploy/Caddyfile` (TLS, security headers,
+  SPA fallback), `deploy/backup.sh`, and two images built from the repository root
+  (`apps/api/Dockerfile`; `apps/web/Dockerfile`, which bakes the built web app into Caddy). The
+  API trusts exactly one proxy hop, so per-source rate limits see the real client address and
+  cannot be dodged with a forged `X-Forwarded-For`. Only Caddy publishes ports.
 - **Alternatives considered**: Akamai Managed Database + Linode Kubernetes Engine (more
   resilient, but far more cost and setup than one gym needs; can be adopted by amendment later).
 

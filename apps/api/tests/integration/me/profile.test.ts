@@ -48,7 +48,7 @@ it.each([
   ['a whitespace-only last name', { lastName: '   ' }, 'lastName'],
   ['a first name over 100 characters', { firstName: 'x'.repeat(101) }, 'firstName'],
   ['an email (changed through email-change)', { email: 'a@b.test' }, 'email'],
-])('US6-2: rejects %s with a per-field error', async (_label, payload, field) => {
+])('US6-2 / FR-028: rejects %s with a per-field error', async (_label, payload, field) => {
   const person = await f.person();
   const { token } = await f.session(person.id);
   const res = await update(payload, token);

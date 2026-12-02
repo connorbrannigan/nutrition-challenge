@@ -38,6 +38,10 @@ async function main() {
   const url = process.env.DATABASE_PLATFORM_URL;
   if (!url) throw new Error('DATABASE_PLATFORM_URL is not set (see .env.example)');
 
+  // Prompts need a terminal (the password is typed hidden, never passed as an argument).
+  // Without one, piped input ends mid-prompt and Node would exit silently with status 0.
+  if (!process.stdin.isTTY) throw new Error('Run this in an interactive terminal.');
+
   const rl = createInterface({ input: process.stdin, output: process.stdout });
   const firstName = await rl.question('First name: ');
   const lastName = await rl.question('Last name: ');

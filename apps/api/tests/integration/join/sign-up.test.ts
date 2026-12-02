@@ -46,7 +46,7 @@ const confirmLink = (email: string) =>
 const confirm = (token: string) =>
   api.request({ method: 'POST', url: '/api/v1/auth/email-confirmations', payload: { token } });
 
-it('US3-7: creates an unconfirmed account and request, usable only after confirming', async () => {
+it('US3-7 / FR-035: creates an unconfirmed account and request, usable only after confirming', async () => {
   const res = await signUp(person('robin@new.test'));
   expect(res.statusCode).toBe(202);
   expect(res.body).toBe('');

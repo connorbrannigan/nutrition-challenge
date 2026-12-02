@@ -66,7 +66,7 @@ it('US3-9: a pending requester sees no gym data, only their request', async () =
   expect((await me()).gyms).toEqual([]);
 });
 
-it('US3-10: approving adds a participant membership and emails the requester', async () => {
+it('US3-10 / FR-040: approving adds a participant membership and emails the requester', async () => {
   const { gym, person, request, asAdmin, me } = await setup();
   const { id } = (await request()).json();
   expect((await asAdmin('GET', '')).json()).toEqual([

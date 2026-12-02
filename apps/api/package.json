@@ -16,6 +16,7 @@
   "dependencies": {
     "@fastify/cookie": "^11.1.5",
     "@fastify/rate-limit": "^11.3.0",
+    "@nc/contracts": "*",
     "argon2": "^0.45.2",
     "fastify": "^5.12.8",
     "fastify-openapi-glue": "^4.13.0",

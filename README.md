@@ -64,6 +64,45 @@ Each feature follows the Spec Kit workflow:
 Specs, plans and tasks are committed alongside the code, so you can follow any feature from
 the original requirement to the line that implements it.
 
+## Run it locally
+
+You need Node.js 24, npm and Docker (on Windows, inside WSL 2). The full guide, including
+installing those, is in
+[specs/001-tenant-user-accounts/quickstart.md](specs/001-tenant-user-accounts/quickstart.md).
+
+```bash
+cp .env.example .env
+npm install
+npm run db:up                                   # PostgreSQL 17 on port 5433, Mailpit on 8025
+npm run db:migrate -w apps/api
+npm run create-orchestrator -w apps/api -- --email you@example.com
+npm run dev                                     # API on :3000, web app on :5173
+```
+
+Emails (invitations, resets, confirmations) arrive in Mailpit at http://localhost:8025.
+
+## Test it
+
+```bash
+npm run lint
+npm run typecheck
+npm test                 # API (against real PostgreSQL) and web
+npm run test:coverage    # with the coverage floors from the constitution
+```
+
+Every API response in the tests is checked against the OpenAPI contract in
+[packages/contracts/openapi.yaml](packages/contracts/openapi.yaml), and
+`apps/api/tests/contract/endpoint-matrix.ts` lists which tests cover success, validation,
+authorization and cross-tenant access for every operation.
+
+## Deploy it
+
+See [deploy/README.md](deploy/README.md): one Akamai (Linode) instance running the API,
+PostgreSQL and Caddy with Docker Compose.
+
 ## Status
 
-Early stages: the constitution is in place and feature specs are next.
+Feature [001 — tenant and user accounts](specs/001-tenant-user-accounts/spec.md) is
+implemented: gyms, orchestrators, admins and participants; invitations and join links with
+approval; switching gyms; password reset; profiles; and account deletion. Challenge setup and
+nutrition tracking come in later features.

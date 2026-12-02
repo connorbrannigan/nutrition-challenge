@@ -130,11 +130,27 @@ constitution definition of done).
    with a "try again later" message.
 9. **Profile (US6)** — Change last name in Demo Gym, switch to Second Gym. Expected: new name
    shown. Change email: nothing changes until the Mailpit confirmation link is used.
-10. **Leave and delete (US7, FR-044)** — As Sam, leave Demo Gym from the profile; as Pat, try to
+10. **Leave and delete (US7, FR-044)** — As Sam, leave Demo Gym from **My gyms**; as Pat, try to
     leave Second Gym (admin). Expected: Sam leaves; Pat is refused. Delete Sam's account.
-    Expected: Sam can no longer sign in and is gone from every member list.
+    Expected: Sam can no longer sign in and is gone from every member list. (Delete is at the
+    bottom of **Profile**.)
 11. **Deactivate (US2-3)** — As orchestrator, deactivate Demo Gym. Expected: its members can no
     longer reach it; reactivating restores access with data intact.
+
+### Timings to record
+
+Time these with a stopwatch during the walkthrough and put the results in the pull request
+description (T135). Each starts when the person first sees the screen named.
+
+| Criterion | Measure | Target | Result |
+|-----------|---------|--------|--------|
+| SC-001 | Sign-in page → gym home, returning member | < 30 s | |
+| SC-002 | Invitation email opened → signed in, new participant (step 3) | < 3 min | |
+| SC-003 | Taps to switch gym from any screen (step 5) | ≤ 2 | |
+| SC-004 | "Forgot your password?" → signed in with the new password (step 7) | < 5 min | |
+| SC-007 | Admin invites 10 participants (or approves 10 join requests) | < 5 min | |
+| SC-008 | Join link opened → request submitted, new participant (step 4) | < 3 min | |
+| SC-009 | Slowest account action seen in the browser's Network tab | < 2 s | |
 
 ## Reset local data
 

@@ -76,7 +76,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       ? { ...(typeof deps.logger === 'object' ? deps.logger : {}), serializers: loggerSerializers }
       : false,
     ajv: { customOptions: { removeAdditional: false, allErrors: true, coerceTypes: 'array' } },
-    trustProxy: true, // behind Caddy; per-source rate limits need the client address
+    // Trust exactly one proxy (Caddy), so per-source rate limits see the real client address and
+    // a client cannot spoof it with its own X-Forwarded-For.
+    trustProxy: (_address, hop) => hop === 0,
   });
 
   app.decorateRequest('caller', null);

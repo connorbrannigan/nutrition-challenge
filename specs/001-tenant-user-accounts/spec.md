@@ -260,6 +260,15 @@ longer sign in and no gym's admin can see them or their data.
 - A self-registered person never confirms their email: their account stays unconfirmed, cannot
   sign in, and their request is not shown to admins. After 7 days the unconfirmed account and
   its request are deleted automatically, and the person can sign up again.
+- A self-registered person misses the 24-hour confirmation link: signing up again only sends the
+  "sign in to join" email, so they use "Forgot your password?" instead. Completing a reset proves
+  they own the address, so it also confirms the account. *(Settled during implementation.)*
+- Someone changes their email to an address that already has an account: the request is
+  accepted like any other, and the confirmation link sent to that address is refused, so only
+  the owner of that inbox learns it is taken. *(Settled during implementation.)*
+- Every sign-up confirmation, email change and in-app action reached through an emailed link
+  takes an explicit click, so email security scanners that open links do not use them up.
+  *(Settled during implementation.)*
 - The last orchestrator account cannot be removed.
 
 ## Requirements *(mandatory)*

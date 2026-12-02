@@ -102,6 +102,7 @@ package.json                  # npm workspaces, root scripts (lint, typecheck, t
 tsconfig.base.json
 eslint.config.js
 .prettierrc
+.dockerignore
 .env.example                  # local defaults only; real secrets come from the environment
 docker-compose.yml            # dev/test: stock postgres:17 image + Mailpit (npm run db:up / db:down / db:reset)
 docker/postgres/init/
@@ -115,7 +116,8 @@ packages/contracts/
 
 apps/api/
 ├── src/
-│   ├── domain/               # business rules; no HTTP or SQL imports
+│   ├── domain/               # business rules; no HTTP or SQL imports (ports only)
+│   │   ├── gym-scope.ts      # InGym port type: a repository bound to one gym-scoped transaction
 │   │   ├── accounts/         # sign-in, sessions, password reset, profile, deletion
 │   │   ├── memberships/      # roles, leave/remove, last-admin rule
 │   │   ├── invitations/
@@ -126,12 +128,16 @@ apps/api/
 │   │   ├── migrations/       # schema + RLS policies
 │   │   ├── scope.ts          # withGymScope / withPersonScope (the one tenant-scoping layer)
 │   │   └── repositories/     # Kysely queries, receive only a scoped transaction
-│   ├── platform/             # the only code using the BYPASSRLS role (token lookups, orchestrator views)
+│   ├── platform/             # the only code using the BYPASSRLS role: sign-in lookups and lockout
+│   │                         # counters, emailed-link tokens, orchestrator views, the person's own
+│   │                         # invitations/requests (Me), account deletion, hourly cleanup queries
 │   ├── email/                # EmailSender interface, SMTP + in-memory implementations, templates
 │   ├── security/             # argon2id, token generation/hashing, common-password list
-│   ├── jobs/                 # hourly cleanup (FR-045, expired tokens/sessions)
+│   ├── jobs/                 # hourly scheduler for platform/cleanup.ts (FR-045)
 │   ├── cli/                  # create-orchestrator bootstrap (FR-014)
 │   └── server.ts
+├── Dockerfile                # production API image (build from the repository root)
+├── jest.config.cjs
 └── tests/
     ├── unit/                 # domain services with fakes
     ├── integration/          # inject() against real PostgreSQL
@@ -141,15 +147,20 @@ apps/api/
 apps/web/
 ├── src/
 │   ├── api/                  # openapi-fetch client using packages/contracts types
-│   ├── components/           # shared component set (Button, Field, Page, GymSwitcher, …)
-│   ├── pages/                # sign-in, reset, invitation, join, gym home, members, profile, platform
+│   ├── components/           # shared component set (Button, TextField, SelectField, Page, GymSwitcher, …)
+│   ├── pages/                # sign-in, forgot/reset password, invitation, join, confirm email,
+│   │                         # choose gym, my gyms, gym home, profile; admin/ (members, member
+│   │                         # detail, join requests, join link); platform/ (gyms, orchestrators)
 │   ├── routes.tsx
 │   └── main.tsx
+├── Dockerfile                # builds the web app and bakes it into the Caddy image
 └── tests/                    # React Testing Library
 
 deploy/
 ├── compose.prod.yml          # api, caddy, postgres
 ├── Caddyfile
+├── .env.example              # production secrets template (deploy/.env is git-ignored)
+├── backup.sh                 # nightly pg_dump to Object Storage
 └── README.md                 # how to provision the Akamai instance and deploy
 ```
 
@@ -158,6 +169,23 @@ shared package (`packages/contracts`), as the constitution requires. Inside the 
 holds business rules, `http/` holds transport and `db/` holds persistence, keeping them separate
 (Principle VII). All database access for gym data goes through `db/scope.ts`; the only exception
 is `platform/`, which is small, named and tested on its own.
+
+### Changes during implementation
+
+- **Pages**: the planned "no gym" page became **My gyms** (`/my-gyms`: gyms, pending
+  invitations, join-request statuses, leave), and **Profile** links to it instead of hosting it.
+  A **Choose a gym** page covers FR-020's "asked to choose" case.
+- **Gym-scoped services** take an `InGym<Repo>` port (`domain/gym-scope.ts`), so the last-admin
+  check and the change it guards run in one transaction with the admin rows locked.
+- **Platform module** grew beyond token lookups, each because row-level security rightly hides
+  the data from `app_user`: the person's own invitations and join requests for gyms they are not
+  in yet, password checks (password hashes are not readable by `app_user`), account deletion
+  (counts other admins, revokes gym-owned invitations) and the cleanup queries.
+- **Contract additions**: `502 EMAIL_FAILED` on admin- and user-initiated sends (research R11),
+  `409 ACCOUNT_EXISTS` on accepting an invitation, per-source rate limits on join-link sign-up,
+  join requests and reset requests.
+- **Jest configs are `.cjs`**, and the API's tests run with `--experimental-vm-modules`
+  (`@fastify/cookie` loads a module dynamically).
 
 ## Complexity Tracking
 
