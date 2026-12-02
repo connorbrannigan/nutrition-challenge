@@ -11,7 +11,7 @@ export function GymHomePage() {
   if (!me || !gym) return <Navigate to="/" replace />;
 
   return (
-    <Page title={gym.name} header={<AppHeader gymName={gym.name} />}>
+    <Page title={gym.name} header={<AppHeader title={gym.name} />}>
       <p>
         Welcome, {me.profile.firstName}. You are{' '}
         {gym.role === 'admin' ? 'an admin' : 'a participant'} in this gym.

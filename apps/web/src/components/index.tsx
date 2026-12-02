@@ -100,3 +100,32 @@ export function Notice({ children }: { children: ReactNode }) {
 export function Link(props: LinkProps) {
   return <RouterLink {...props} className={styles.link} />;
 }
+
+/** A boxed group about one thing, e.g. one gym in a list. */
+export function Card({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <article className={styles.card}>
+      <h2 className={styles.cardTitle}>{title}</h2>
+      {children}
+    </article>
+  );
+}
+
+/** Items side by side that wrap on small screens (buttons, short facts). */
+export function Row({ children }: { children: ReactNode }) {
+  return <div className={styles.row}>{children}</div>;
+}
+
+/** Secondary text. */
+export function Muted({ children }: { children: ReactNode }) {
+  return <p className={styles.muted}>{children}</p>;
+}
+
+/** A plain list; each child should be a <ListItem>. */
+export function List({ children }: { children: ReactNode }) {
+  return <ul className={styles.list}>{children}</ul>;
+}
+
+export function ListItem({ children }: { children: ReactNode }) {
+  return <li className={styles.listItem}>{children}</li>;
+}

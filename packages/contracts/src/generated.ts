@@ -1294,7 +1294,7 @@ export interface operations {
       400: components['responses']['ValidationError'];
       401: components['responses']['Unauthenticated'];
       404: components['responses']['NotFound'];
-      /** @description Signed in as a different email than the one invited (code `WRONG_ACCOUNT`). */
+      /** @description Signed in as a different email than the one invited (code `WRONG_ACCOUNT`), or the new-account form was used for an email that already has an account (code `ACCOUNT_EXISTS`; sign in to accept instead). */
       409: {
         headers: {
           [name: string]: unknown;
@@ -1884,6 +1884,15 @@ export interface operations {
           'application/json': components['schemas']['Error'];
         };
       };
+      /** @description The invitation email could not be sent; nothing was saved (code `EMAIL_FAILED`). */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
     };
   };
   updateGym: {
@@ -1959,6 +1968,15 @@ export interface operations {
       404: components['responses']['NotFound'];
       /** @description The gym already has an admin (code `GYM_HAS_ADMIN`). */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description The invitation email could not be sent; nothing was saved (code `EMAIL_FAILED`). */
+      502: {
         headers: {
           [name: string]: unknown;
         };

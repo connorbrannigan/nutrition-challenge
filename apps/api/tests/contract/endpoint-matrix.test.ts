@@ -12,7 +12,9 @@ const doc = YAML.parse(readFileSync(require.resolve('@nc/contracts/openapi.yaml'
 const operationIds = Object.values(doc.paths).flatMap((item) =>
   Object.values(item).flatMap((op) => (op?.operationId ? [op.operationId] : [])),
 );
-const implemented = new Set(Object.keys(createHandlers({} as never)));
+// Handlers are only built here, never called, so a minimal config is enough.
+const minimalDeps = { config: { appBaseUrl: '', cookieSecure: true } } as never;
+const implemented = new Set(Object.keys(createHandlers(minimalDeps)));
 
 it('lists every contract operation exactly once', () => {
   expect(Object.keys(endpointMatrix).sort()).toEqual([...operationIds].sort());

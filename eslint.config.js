@@ -35,10 +35,14 @@ module.exports = tseslint.config(
   },
   {
     // Research R7: the app_platform role bypasses row-level security. Only src/platform (and
-    // server.ts, which creates it) may create or import that connection; everything else uses
-    // the scoped layer in src/db/scope.ts or calls functions exported by src/platform.
+    // the entry points that create it) may import that connection; everything else uses the
+    // scoped layer in src/db/scope.ts or calls functions exported by src/platform.
     files: ['apps/api/src/**/*.ts'],
-    ignores: ['apps/api/src/platform/**', 'apps/api/src/server.ts'],
+    ignores: [
+      'apps/api/src/platform/**',
+      'apps/api/src/server.ts',
+      'apps/api/src/cli/create-orchestrator.ts',
+    ],
     rules: {
       '@typescript-eslint/no-restricted-imports': [
         'error',

@@ -31,7 +31,7 @@ module.exports = {
     '!src/db/migrations/**',
     '!src/db/migrate.ts',
     '!src/server.ts',
-    '!src/cli/**',
+    '!src/cli/create-orchestrator.ts', // interactive prompts; the logic is in bootstrap.ts
   ],
   // Constitution Principle II: 90% for business logic, 80% overall.
   coverageThreshold: {

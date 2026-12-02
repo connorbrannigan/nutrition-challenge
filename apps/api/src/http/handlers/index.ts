@@ -3,7 +3,9 @@ import type { RouteHandlerMethod } from 'fastify';
 import type { AppDeps } from '../deps';
 import { createServices } from '../services';
 import { authHandlers } from './auth';
+import { invitationHandlers } from './invitations';
 import { meHandlers } from './me';
+import { platformHandlers } from './platform';
 
 /**
  * Handlers by contract operationId. Operations not listed here answer 501 until their user
@@ -14,5 +16,7 @@ export function createHandlers(deps: AppDeps): Partial<Record<string, RouteHandl
   return {
     ...authHandlers(deps, services),
     ...meHandlers(services),
+    ...platformHandlers(services),
+    ...invitationHandlers(deps, services),
   };
 }

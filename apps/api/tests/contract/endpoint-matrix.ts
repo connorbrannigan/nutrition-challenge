@@ -44,9 +44,24 @@ export const endpointMatrix: Record<string, EndpointCoverage | 'pending'> = {
   leaveGym: 'pending',
   acceptInvitationInApp: 'pending',
   declineInvitationInApp: 'pending',
-  getInvitation: 'pending',
-  acceptInvitation: 'pending',
-  declineInvitation: 'pending',
+  getInvitation: {
+    success: ['integration/invitations/accept-link.test.ts'],
+    validation: ['integration/invitations/accept-link.test.ts'],
+    authorization: 'n/a: public; the unguessable token is the credential',
+    crossTenant: ['integration/invitations/accept-link.test.ts'],
+  },
+  acceptInvitation: {
+    success: ['integration/invitations/accept-link.test.ts'],
+    validation: ['integration/invitations/accept-link.test.ts'],
+    authorization: ['integration/invitations/accept-link.test.ts'],
+    crossTenant: ['integration/invitations/accept-link.test.ts'],
+  },
+  declineInvitation: {
+    success: ['integration/invitations/accept-link.test.ts'],
+    validation: ['integration/invitations/accept-link.test.ts'],
+    authorization: 'n/a: public; the unguessable token is the credential',
+    crossTenant: ['integration/invitations/accept-link.test.ts'],
+  },
   getJoinLink: 'pending',
   signUpWithJoinLink: 'pending',
   requestToJoin: 'pending',
@@ -64,11 +79,50 @@ export const endpointMatrix: Record<string, EndpointCoverage | 'pending'> = {
   listJoinRequests: 'pending',
   approveJoinRequest: 'pending',
   rejectJoinRequest: 'pending',
-  listGyms: 'pending',
-  createGym: 'pending',
-  updateGym: 'pending',
-  inviteGymAdmin: 'pending',
-  listOrchestrators: 'pending',
-  addOrchestrator: 'pending',
-  removeOrchestrator: 'pending',
+  listGyms: {
+    success: ['integration/platform/gyms.test.ts'],
+    validation: 'n/a: no request body or parameters',
+    authorization: ['integration/platform/access.test.ts'],
+    crossTenant:
+      'n/a: platform-wide operation for orchestrators; never returns participant data (checked in gyms.test.ts)',
+  },
+  createGym: {
+    success: ['integration/platform/gyms.test.ts'],
+    validation: ['integration/platform/gyms.test.ts'],
+    authorization: ['integration/platform/access.test.ts'],
+    crossTenant:
+      'n/a: platform-wide operation for orchestrators; never returns participant data (checked in gyms.test.ts)',
+  },
+  updateGym: {
+    success: ['integration/platform/gyms.test.ts'],
+    validation: ['integration/platform/gyms.test.ts'],
+    authorization: ['integration/platform/access.test.ts'],
+    crossTenant:
+      'n/a: platform-wide operation for orchestrators; never returns participant data (checked in gyms.test.ts)',
+  },
+  inviteGymAdmin: {
+    success: ['integration/platform/gyms.test.ts'],
+    validation: ['integration/platform/gyms.test.ts'],
+    authorization: ['integration/platform/access.test.ts'],
+    crossTenant:
+      'n/a: platform-wide operation for orchestrators; never returns participant data (checked in gyms.test.ts)',
+  },
+  listOrchestrators: {
+    success: ['integration/platform/orchestrators.test.ts'],
+    validation: 'n/a: no request body or parameters',
+    authorization: ['integration/platform/access.test.ts'],
+    crossTenant: 'n/a: platform-wide; returns orchestrator emails only',
+  },
+  addOrchestrator: {
+    success: ['integration/platform/orchestrators.test.ts'],
+    validation: ['integration/platform/orchestrators.test.ts'],
+    authorization: ['integration/platform/access.test.ts'],
+    crossTenant: 'n/a: platform-wide; returns orchestrator emails only',
+  },
+  removeOrchestrator: {
+    success: ['integration/platform/orchestrators.test.ts'],
+    validation: ['integration/platform/orchestrators.test.ts'],
+    authorization: ['integration/platform/access.test.ts'],
+    crossTenant: 'n/a: platform-wide; returns orchestrator emails only',
+  },
 };

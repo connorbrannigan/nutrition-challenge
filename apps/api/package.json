@@ -10,7 +10,8 @@
     "test": "NODE_OPTIONS=--experimental-vm-modules jest",
     "test:coverage": "NODE_OPTIONS=--experimental-vm-modules jest --coverage",
     "db:migrate": "tsx --env-file-if-exists=../../.env src/db/migrate.ts",
-    "db:codegen": "kysely-codegen --env-file ../../.env --url \"env(DATABASE_ADMIN_URL)\" --out-file src/db/types.ts --exclude-pattern \"kysely_*\" && prettier --write src/db/types.ts --log-level warn"
+    "db:codegen": "kysely-codegen --env-file ../../.env --url \"env(DATABASE_ADMIN_URL)\" --out-file src/db/types.ts --exclude-pattern \"kysely_*\" && prettier --write src/db/types.ts --log-level warn",
+    "create-orchestrator": "tsx --env-file-if-exists=../../.env src/cli/create-orchestrator.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",

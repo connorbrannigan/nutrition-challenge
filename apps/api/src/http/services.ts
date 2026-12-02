@@ -4,7 +4,13 @@ import { createSession } from '../db/repositories/sessions';
 import { withPersonScope } from '../db/scope';
 import { MeService } from '../domain/accounts/me';
 import { SignInService } from '../domain/accounts/sign-in';
+import { GymService } from '../domain/gyms/gyms';
+import { OrchestratorService } from '../domain/gyms/orchestrators';
+import { InvitationAcceptanceService } from '../domain/invitations/accept';
 import { attemptsSince, recordAttempt } from '../platform/auth-attempts';
+import { platformGymPorts } from '../platform/gyms';
+import { platformInvitationPorts } from '../platform/invitations';
+import { platformOrchestratorPorts } from '../platform/orchestrators';
 import { findPersonForSignIn } from '../platform/people';
 import { hashPassword, verifyPassword } from '../security/passwords';
 import { generateToken } from '../security/tokens';
@@ -53,7 +59,26 @@ export function createServices(deps: AppDeps) {
       }),
   });
 
-  return { signIn, me };
+  const startSession = (personId: string, tokenHash: Buffer, now: Date) =>
+    withPersonScope(deps.db, personId, (trx) => createSession(trx, personId, tokenHash, now));
+
+  const gyms = new GymService({
+    ...platformGymPorts(deps.platform),
+    sendEmail: (message) => deps.email.send(message),
+    appBaseUrl: deps.config.appBaseUrl,
+    now: deps.now,
+  });
+
+  const orchestrators = new OrchestratorService(platformOrchestratorPorts(deps.platform));
+
+  const invitations = new InvitationAcceptanceService({
+    ...platformInvitationPorts(deps.platform),
+    hashPassword,
+    createSession: startSession,
+    now: deps.now,
+  });
+
+  return { signIn, me, gyms, orchestrators, invitations };
 }
 
 export type Services = ReturnType<typeof createServices>;

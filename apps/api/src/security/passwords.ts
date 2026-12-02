@@ -35,3 +35,9 @@ export function checkPasswordPolicy(password: string): PasswordPolicyError | nul
   if (commonPasswords.has(password.toLowerCase())) return 'PASSWORD_TOO_COMMON';
   return null;
 }
+
+/** What to tell the person, per policy error. */
+export const PASSWORD_POLICY_MESSAGES: Record<PasswordPolicyError, string> = {
+  PASSWORD_TOO_SHORT: 'Use at least 12 characters.',
+  PASSWORD_TOO_COMMON: 'This password is too common.',
+};

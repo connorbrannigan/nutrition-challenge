@@ -1,16 +1,20 @@
 import { useNavigate } from 'react-router';
 
 import { useAuth } from '../auth/AuthProvider';
-import { Button } from '.';
+import { Button, Link } from '.';
 import styles from './components.module.css';
 
-/** Top bar on every signed-in page: the current gym's name (US4-3) and sign out (US1-3). */
-export function AppHeader({ gymName }: { gymName?: string }) {
-  const { signOut } = useAuth();
+/**
+ * Top bar on every signed-in page: the current gym's name (US4-3), a link to the platform pages
+ * for orchestrators, and sign out (US1-3).
+ */
+export function AppHeader({ title }: { title?: string }) {
+  const { me, signOut } = useAuth();
   const navigate = useNavigate();
   return (
     <header className={styles.header}>
-      <p className={styles.headerTitle}>{gymName ?? 'Nutrition Challenge'}</p>
+      <p className={styles.headerTitle}>{title ?? 'Nutrition Challenge'}</p>
+      {me?.isOrchestrator && <Link to="/platform/gyms">Platform</Link>}
       <Button
         variant="secondary"
         onClick={async () => {
