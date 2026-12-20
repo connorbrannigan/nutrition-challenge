@@ -27,8 +27,8 @@ quickstart.md, `packages/contracts/openapi.yaml` (already updated)
 
 **Purpose**: Dependencies, scripts and a contract check that understands formats.
 
-- [ ] T001 Add `@fastify/cookie` to `apps/api/package.json` dependencies and `ajv-formats` to its dev dependencies; add the `super-admin` script to `apps/api/package.json` (`node --env-file=../../.env src/cli/super-admin.ts`) and to the root `package.json` (`npm run super-admin --workspace apps/api --`) (FR-004)
-- [ ] T002 [P] Use `ajv-formats` in `apps/api/tests/support/contract.ts` so `uuid` and `date-time` are checked and the "unknown format" warnings stop; the health tests still pass (FR-020)
+- [X] T001 Add `@fastify/cookie` to `apps/api/package.json` dependencies and `ajv-formats` to its dev dependencies; add the `super-admin` script to `apps/api/package.json` (`node --env-file=../../.env src/cli/super-admin.ts`) and to the root `package.json` (`npm run super-admin --workspace apps/api --`) (FR-004)
+- [X] T002 [P] Use `ajv-formats` in `apps/api/tests/support/contract.ts` so `uuid` and `date-time` are checked and the "unknown format" warnings stop; the health tests still pass (FR-020)
 
 **Checkpoint**: `npm install`, lint, type checks and the existing tests pass.
 

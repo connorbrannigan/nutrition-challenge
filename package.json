@@ -16,6 +16,7 @@
     "db:migrate": "npm run db:migrate --workspace apps/api",
     "dev": "npm run dev --workspace apps/api & npm run dev --workspace apps/web & wait",
     "email:test": "npm run email:test --workspace apps/api --",
+    "super-admin": "npm run super-admin --workspace apps/api --",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "npm run typecheck --workspaces --if-present",

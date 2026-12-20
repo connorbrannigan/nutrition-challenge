@@ -2,12 +2,15 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { Ajv } from 'ajv';
+import ajvFormats from 'ajv-formats';
 import { parse } from 'yaml';
 
 const contract = parse(
   readFileSync(path.join(__dirname, '../../../../packages/contracts/openapi.yaml'), 'utf8'),
 );
-const ajv = new Ajv({ strict: false }).addSchema(contract, 'contract');
+// ajv-formats is CommonJS; under ES module types its function is the default export's default.
+const addFormats = ajvFormats.default;
+const ajv = addFormats(new Ajv({ strict: false })).addSchema(contract, 'contract');
 
 /** Fails unless the contract describes this status for the operation and the body matches it. */
 export function expectToMatchContract(
