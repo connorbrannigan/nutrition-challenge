@@ -1,4 +1,8 @@
 import type { Migration } from 'kysely/migration';
 
-/** Every schema change, applied in name order, e.g. '0001_create_gyms'. Never edit one once released. */
-export const migrations: Record<string, Migration> = {};
+import * as superAdminsAndGyms from './migrations/0001_super_admins_and_gyms.ts';
+
+/** Every schema change, applied in name order. Never edit one once released. */
+export const migrations: Record<string, Migration> = {
+  '0001_super_admins_and_gyms': superAdminsAndGyms,
+};
