@@ -1,0 +1,64 @@
+# Quickstart: Super-Admins Manage Gyms
+
+How to check feature 002 works. Setup is unchanged from feature 001's
+[local guide](../001-service-foundation/quickstart.md#part-1-run-it-locally) and
+[server guide](../001-service-foundation/quickstart.md#part-2-set-it-up-on-a-server). The command
+is described in [contracts/commands.md](./contracts/commands.md) and the API in
+[openapi.yaml](../../packages/contracts/openapi.yaml).
+
+## Automated checks
+
+```bash
+npm run db:up && npm run db:migrate
+npm run test:coverage     # includes the 90% floor on apps/api/src/domain
+npm run lint && npm run typecheck
+```
+
+## Locally, by hand
+
+1. Create a super-admin. It asks for the password twice and doesn't show it:
+
+   ```bash
+   npm run super-admin -- create --first-name Ada --last-name Lovelace --email ada@example.com
+   ```
+
+   Expected: `Super-admin ada@example.com created.` Running it again with `ADA@example.com` is
+   refused.
+
+2. `npm run dev`, then open <http://localhost:5173/super-admin> in Windows Chrome with the
+   device toolbar at 360 px wide.
+3. **Sign in (US1)**: a wrong password and an unknown email show the same message. The right
+   details show the gyms page with your name. After 5 wrong passwords for one email, even the
+   right one is refused for 15 minutes.
+4. **Add gyms (US2)**: add "Iron Works" and "Barbell Club"; both are listed by name with today's
+   date. Adding " iron works " is refused as already used.
+5. **Remove and restore (US3)**: remove "Barbell Club", cancel, and check it's still listed.
+   Remove it again and confirm; it moves to **Removed** with today's date. Adding "Barbell Club"
+   is refused with a suggestion to restore it. Restore it; it's back in the main list.
+   **Audit log (FR-021)**: three records for "Barbell Club" (added, removed, restored), each with
+   your ID, and nothing for the cancelled removal:
+
+   ```bash
+   docker compose exec postgres psql -U postgres nutrition -c \
+     "SELECT g.name, c.old_state, c.new_state, c.changed_at, c.changed_by
+        FROM gym_state_changes c JOIN gyms g ON g.id = c.gym_id ORDER BY c.id"
+   ```
+6. **Sign out**: the sign-in page returns, and reloading doesn't sign you back in.
+7. **Command, other cases**:
+
+   ```bash
+   npm run super-admin -- reset-password --email ada@example.com   # signed-in browser is signed out
+   npm run super-admin -- remove --email ada@example.com           # refused: the only super-admin
+   ```
+
+## On the server
+
+After the usual update (pull, build, migrate, start: server guide step 8):
+
+```bash
+docker compose exec api node src/cli/super-admin.ts create \
+  --first-name <first> --last-name <last> --email <your email>
+```
+
+Then open `https://<your domain>/super-admin` on your phone, sign in and add a gym. SC-001: from a
+freshly deployed server to signed in should take under 5 minutes.

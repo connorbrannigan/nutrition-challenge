@@ -24,6 +24,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/super-admin/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns the signed-in super-admin (FR-012) */
+        get: operations["getSuperAdminSession"];
+        put?: never;
+        /**
+         * Signs a super-admin in and sets the session cookie (FR-008 to FR-011)
+         * @description Checks only super-admin accounts. A wrong password and an unknown email get the same 401. After 5 failures for one email, or 20 from one source, in 15 minutes, answers 429.
+         */
+        post: operations["signInSuperAdmin"];
+        /**
+         * Ends the session and clears the cookie (FR-011)
+         * @description Succeeds whether or not a session exists.
+         */
+        delete: operations["signOutSuperAdmin"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/super-admin/gyms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists active or removed gyms, by name (FR-014, FR-016) */
+        get: operations["listGyms"];
+        put?: never;
+        /** Adds a gym (FR-015) */
+        post: operations["addGym"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/super-admin/gyms/{gymId}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Removes (deactivates) a gym; nothing in it is deleted (FR-014) */
+        post: operations["removeGym"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/super-admin/gyms/{gymId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restores a removed gym, unchanged (FR-014) */
+        post: operations["restoreGym"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -34,9 +111,89 @@ export interface components {
             /** @enum {string} */
             database: "ok" | "unavailable";
         };
+        SignIn: {
+            email: string;
+            password: string;
+        };
+        SuperAdmin: {
+            firstName: string;
+            lastName: string;
+            email: string;
+        };
+        NewGym: {
+            /** @description 1 to 100 characters after trimming; unique ignoring case. */
+            name: string;
+        };
+        Gym: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description Empty while the gym is active.
+             */
+            removedAt: string | null;
+        };
+        GymList: {
+            gyms: components["schemas"]["Gym"][];
+        };
+        Error: {
+            error: {
+                /** @enum {string} */
+                code: "validation_failed" | "sign_in_failed" | "too_many_attempts" | "not_signed_in" | "gym_not_found" | "gym_name_taken" | "gym_name_taken_by_removed_gym" | "gym_already_removed" | "gym_already_active" | "unavailable" | "internal";
+                /** @description Safe to show; never contains submitted values. */
+                message: string;
+                /** @description For validation_failed, a message per field name. */
+                fields?: {
+                    [key: string]: string;
+                };
+            };
+        };
     };
-    responses: never;
-    parameters: never;
+    responses: {
+        /** @description The input breaks a rule (code validation_failed); fields says which and why. */
+        ValidationFailed: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description No valid super-admin session (code not_signed_in). */
+        NotSignedIn: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description No gym has this ID (code gym_not_found). */
+        GymNotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description The database can't be reached (code unavailable). Nothing was changed. */
+        Unavailable: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+    };
+    parameters: {
+        /** @description An ID that isn't a known gym, or isn't a UUID, gives 404. */
+        GymId: string;
+    };
     requestBodies: never;
     headers: never;
     pathItems: never;
@@ -82,6 +239,226 @@ export interface operations {
                     "application/json": components["schemas"]["Health"];
                 };
             };
+        };
+    };
+    getSuperAdminSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The signed-in super-admin. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuperAdmin"];
+                };
+            };
+            401: components["responses"]["NotSignedIn"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    signInSuperAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignIn"];
+            };
+        };
+        responses: {
+            /** @description Signed in. The session cookie lasts 12 hours. */
+            200: {
+                headers: {
+                    /** @description __Host-nc_super_admin=<token>; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=43200 */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuperAdmin"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            /** @description Wrong email or password (code sign_in_failed). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too many failed attempts (code too_many_attempts). */
+            429: {
+                headers: {
+                    /** @description Seconds until sign-in can be tried again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    signOutSuperAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Signed out. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    listGyms: {
+        parameters: {
+            query?: {
+                status?: "active" | "removed";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The gyms. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GymList"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["NotSignedIn"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    addGym: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewGym"];
+            };
+        };
+        responses: {
+            /** @description The new gym. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Gym"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["NotSignedIn"];
+            /** @description The name is used, ignoring case: by an active gym (code gym_name_taken) or by a removed gym that can be restored instead (code gym_name_taken_by_removed_gym). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    removeGym: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An ID that isn't a known gym, or isn't a UUID, gives 404. */
+                gymId: components["parameters"]["GymId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The removed gym. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Gym"];
+                };
+            };
+            401: components["responses"]["NotSignedIn"];
+            404: components["responses"]["GymNotFound"];
+            /** @description The gym is already removed (code gym_already_removed). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    restoreGym: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An ID that isn't a known gym, or isn't a UUID, gives 404. */
+                gymId: components["parameters"]["GymId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The restored gym. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Gym"];
+                };
+            };
+            401: components["responses"]["NotSignedIn"];
+            404: components["responses"]["GymNotFound"];
+            /** @description The gym is already active (code gym_already_active). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            503: components["responses"]["Unavailable"];
         };
     };
 }

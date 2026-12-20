@@ -4,6 +4,8 @@ info:
   version: 1.0.0
 servers:
   - url: /api/v1
+security:
+  - superAdminSession: []
 paths:
   /health:
     get:
@@ -26,7 +28,221 @@ paths:
               schema:
                 $ref: '#/components/schemas/Health'
               example: { api: ok, database: unavailable }
+  /super-admin/session:
+    post:
+      operationId: signInSuperAdmin
+      summary: Signs a super-admin in and sets the session cookie (FR-008 to FR-011)
+      description: >-
+        Checks only super-admin accounts. A wrong password and an unknown email get the same 401.
+        After 5 failures for one email, or 20 from one source, in 15 minutes, answers 429.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignIn'
+      responses:
+        '200':
+          description: Signed in. The session cookie lasts 12 hours.
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+              description: '__Host-nc_super_admin=<token>; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=43200'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuperAdmin'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          description: Wrong email or password (code sign_in_failed).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Too many failed attempts (code too_many_attempts).
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              description: Seconds until sign-in can be tried again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    get:
+      operationId: getSuperAdminSession
+      summary: Returns the signed-in super-admin (FR-012)
+      responses:
+        '200':
+          description: The signed-in super-admin.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuperAdmin'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    delete:
+      operationId: signOutSuperAdmin
+      summary: Ends the session and clears the cookie (FR-011)
+      description: Succeeds whether or not a session exists.
+      security: []
+      responses:
+        '204':
+          description: Signed out.
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /super-admin/gyms:
+    get:
+      operationId: listGyms
+      summary: Lists active or removed gyms, by name (FR-014, FR-016)
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [active, removed]
+            default: active
+      responses:
+        '200':
+          description: The gyms.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GymList'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    post:
+      operationId: addGym
+      summary: Adds a gym (FR-015)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewGym'
+      responses:
+        '201':
+          description: The new gym.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Gym'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '409':
+          description: >-
+            The name is used, ignoring case: by an active gym (code gym_name_taken) or by a removed
+            gym that can be restored instead (code gym_name_taken_by_removed_gym).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /super-admin/gyms/{gymId}/remove:
+    post:
+      operationId: removeGym
+      summary: Removes (deactivates) a gym; nothing in it is deleted (FR-014)
+      parameters:
+        - $ref: '#/components/parameters/GymId'
+      responses:
+        '200':
+          description: The removed gym.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Gym'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '404':
+          $ref: '#/components/responses/GymNotFound'
+        '409':
+          description: The gym is already removed (code gym_already_removed).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /super-admin/gyms/{gymId}/restore:
+    post:
+      operationId: restoreGym
+      summary: Restores a removed gym, unchanged (FR-014)
+      parameters:
+        - $ref: '#/components/parameters/GymId'
+      responses:
+        '200':
+          description: The restored gym.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Gym'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '404':
+          $ref: '#/components/responses/GymNotFound'
+        '409':
+          description: The gym is already active (code gym_already_active).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          $ref: '#/components/responses/Unavailable'
 components:
+  securitySchemes:
+    superAdminSession:
+      type: apiKey
+      in: cookie
+      name: __Host-nc_super_admin
+  parameters:
+    GymId:
+      name: gymId
+      in: path
+      required: true
+      description: An ID that isn't a known gym, or isn't a UUID, gives 404.
+      schema:
+        type: string
+  responses:
+    ValidationFailed:
+      description: The input breaks a rule (code validation_failed); fields says which and why.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotSignedIn:
+      description: No valid super-admin session (code not_signed_in).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    GymNotFound:
+      description: No gym has this ID (code gym_not_found).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unavailable:
+      description: The database can't be reached (code unavailable). Nothing was changed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
   schemas:
     Health:
       type: object
@@ -39,3 +255,88 @@ components:
         database:
           type: string
           enum: [ok, unavailable]
+    SignIn:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+    SuperAdmin:
+      type: object
+      additionalProperties: false
+      required: [firstName, lastName, email]
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+    NewGym:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          description: 1 to 100 characters after trimming; unique ignoring case.
+    Gym:
+      type: object
+      additionalProperties: false
+      required: [id, name, createdAt, removedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        removedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Empty while the gym is active.
+    GymList:
+      type: object
+      additionalProperties: false
+      required: [gyms]
+      properties:
+        gyms:
+          type: array
+          items:
+            $ref: '#/components/schemas/Gym'
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum:
+                - validation_failed
+                - sign_in_failed
+                - too_many_attempts
+                - not_signed_in
+                - gym_not_found
+                - gym_name_taken
+                - gym_name_taken_by_removed_gym
+                - gym_already_removed
+                - gym_already_active
+                - unavailable
+                - internal
+            message:
+              type: string
+              description: Safe to show; never contains submitted values.
+            fields:
+              type: object
+              description: For validation_failed, a message per field name.
+              additionalProperties:
+                type: string

@@ -18,6 +18,8 @@
   commands run by the operator.
 - Q: How does a super-admin reset a forgotten password? → A: Only with a server command, for now.
   An emailed reset link may come with gym accounts.
+- Q: Should gym state changes be recorded? → A: Yes. Every change records who made it (the
+  super-admin's ID), the old and new state, and when.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -84,6 +86,8 @@ in name order, and confirm a third with an existing name (different letter case)
    characters, **Then** it is refused with a message saying what to fix, and nothing is added.
 4. **Given** several gyms, **When** a super-admin views the list, **Then** every gym is shown with
    its name and the date it was added, sorted by name.
+5. **Given** a super-admin adds a gym, **When** the gym's state changes are looked at, **Then**
+   there is one record of that super-admin changing it from no state to active, with the time.
 
 ---
 
@@ -113,6 +117,9 @@ Restore it and confirm it is back in the main list.
 6. **Given** a removed gym named "Iron Works", **When** a super-admin adds a gym called
    "Iron Works", **Then** it is refused, and they are told a removed gym has that name and can be
    restored instead.
+7. **Given** a super-admin removes a gym and another restores it, **When** the gym's state changes
+   are looked at, **Then** there is a record for each, in order: who made it, active to removed,
+   then removed to active, each with its time. A refused or cancelled change leaves no record.
 
 ---
 
@@ -134,6 +141,9 @@ Restore it and confirm it is back in the main list.
 - **Two super-admins add the same gym name at once**: exactly one succeeds; the other is told the
   name is used.
 - **The last super-admin**: the platform must never be left with no super-admin; see FR-013.
+- **A super-admin is removed after changing gyms**: their records of gym state changes stay,
+  with their ID.
+- **A state change fails part-way**: the gym and its record change together or not at all.
 
 ## Requirements *(mandatory)*
 
@@ -191,6 +201,10 @@ Restore it and confirm it is back in the main list.
   date it was added, sorted by name.
 - **FR-017**: Removing a gym MUST ask for confirmation naming the gym, and MUST change nothing if
   cancelled.
+- **FR-021**: Every gym state change (added, removed, restored) MUST be recorded with the ID of the
+  super-admin who made it, the old state (none when added), the new state and the time. The
+  record MUST be saved together with the change, so neither exists without the other. Records
+  MUST never be changed or deleted, and MUST be kept when the super-admin's account is removed.
 
 **Cross-cutting**
 
@@ -206,6 +220,8 @@ Restore it and confirm it is back in the main list.
 - **Gym**: an organization that runs challenges on the platform. Name (unique), date added, and
   status: active, or removed with the date it was removed. In the next feature, gym admins and
   participants will belong to a gym.
+- **Gym state change**: a permanent record of one change to a gym's state. The gym, the
+  super-admin's ID, the old state (none, active or removed), the new state and the time.
 - **Super-admin session**: proof that a super-admin is signed in. Starts at sign-in; ends at
   sign-out or 12 hours after sign-in.
 
@@ -236,6 +252,8 @@ Restore it and confirm it is back in the main list.
   this feature works on the server before real email is approved.
 - **Removed gyms are never deleted in this feature.** Permanent deletion, and how long a removed
   gym's data is kept, are decided before real participant data is stored (constitution IV).
-- **No record of who added or removed what** is kept in this feature.
+- **Gym state changes are recorded but not shown** on any page in this feature; they can be read
+  in the database. A page for them can come with a later spec.
+- **No other changes are recorded**: sign-ins and the server commands are not logged.
 - **A super-admin cannot change their own name, email or password** in this feature; the operator
   uses the server commands instead.
