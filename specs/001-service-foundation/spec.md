@@ -16,8 +16,9 @@ Accounts, gyms and challenges come in later specs and build on this one.
 
 ## Dependencies
 
-These versions are fixed for this feature. The repository must state them in one place each, and
-local development, CI and the server must all use the same major versions.
+These versions are fixed for this feature. Local development, CI and the server must all use the
+same major versions. Where a version has to be written in more than one file, an automated check
+must fail if the copies disagree.
 
 ### Local development
 
