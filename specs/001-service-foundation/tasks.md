@@ -108,7 +108,7 @@ test email appears in Mailpit.
 
 ### Tests for User Story 3 (write first, see them fail) ⚠️
 
-- [ ] T028 [US3] Write `deploy/smoke-test.sh` and the root `test:stack` script. Use a separate Compose project and temporary settings, and always clean up only that project. Use the temporary Mailpit inbox for email. Check: HTTPS page and health using a local certificate; HTTP redirects to HTTPS; only ports 80 and 443 published to the internet, and the inbox only on `127.0.0.1`; API not running as root or holding the admin password; the test email command delivers to the inbox; a marker row survives a restart and a repeated build, migrate and start; services have a restart policy (FR-004, FR-005, FR-014 to FR-017, FR-021)
+- [X] T028 [US3] Write `deploy/smoke-test.sh` and the root `test:stack` script. Use a separate Compose project and temporary settings, and always clean up only that project. Use the temporary Mailpit inbox for email. Check: HTTPS page and health using a local certificate; HTTP redirects to HTTPS; only ports 80 and 443 published to the internet, and the inbox only on `127.0.0.1`; API not running as root or holding the admin password; the test email command delivers to the inbox; a marker row survives a restart and a repeated build, migrate and start; services have a restart policy (FR-004, FR-005, FR-014 to FR-017, FR-021)
 
 ### Implementation for User Story 3
 
