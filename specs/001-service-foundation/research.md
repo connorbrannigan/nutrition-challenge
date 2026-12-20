@@ -105,8 +105,8 @@ Docker Compose 5.8. "PR #2" is the closed pull request that the spec allows as r
   maintain); Akamai's managed database (the first upgrade to consider if the data becomes critical,
   at a higher monthly cost); Kubernetes (complexity one gym doesn't need); Nginx
   with Certbot (more to configure for the same result).
-- **To confirm on the real server**: that a 2 GB instance has enough memory to build the images. If
-  not, add swap or build the images in CI.
+- **Confirmed on the real server** (2026-12-20): a 2 GB instance with its default 512 MB of swap
+  builds the images. The guide still says how to add swap if a later build runs out of memory.
 
 ## R10. Kept back on purpose
 

@@ -3,9 +3,9 @@
 How to run Nutrition Challenge [on your machine](#part-1-run-it-locally) and
 [on an Akamai (Linode) server](#part-2-set-it-up-on-a-server).
 
-> **Status**: Part 1 was followed on a fresh clone on 2026-12-20. Everything in Part 2 is checked on
-> every push by `npm run test:stack`, but Part 2 itself is a draft until it has been followed on a
-> real server.
+> **Status**: Part 1 was followed on a fresh clone, and Part 2 on a new Debian 13 Linode, on
+> 2026-12-20. Part 2 used the temporary inbox; sending through a real email provider hasn't been
+> tried yet.
 
 ## Part 1: Run it locally
 
