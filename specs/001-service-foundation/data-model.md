@@ -37,6 +37,8 @@ without showing the value.
 | `APP_DB_PASSWORD` | PostgreSQL | yes | local-only value |
 | `POSTGRES_PORT` | Docker Compose (local) | no | `5433` |
 | `DOMAIN` | Caddy (server) | on the server | not used |
+| `MAILPIT_UI_PORT` | Temporary server inbox | no | `8025`; the smoke test uses `18025` |
+| `HTTP_PORT`, `HTTPS_PORT` | Caddy | no | `80` and `443`; only the smoke test changes them |
 
 On the server, Compose builds both database URLs from the passwords, so the operator sets only
 `COMPOSE_FILE`, `DOMAIN`, the two passwords, `SMTP_URL` and `EMAIL_FROM`.

@@ -3,8 +3,9 @@
 How to run Nutrition Challenge [on your machine](#part-1-run-it-locally) and
 [on an Akamai (Linode) server](#part-2-set-it-up-on-a-server).
 
-> **Status**: Part 1 works, and was followed on a fresh clone on 2026-12-20. `npm run test:stack` and
-> Part 2 are drafts until User Story 3 is built.
+> **Status**: Part 1 was followed on a fresh clone, and Part 2 on a new Debian 13 Linode, on
+> 2026-12-20. Part 2 used the temporary inbox; sending through a real email provider hasn't been
+> tried yet.
 
 ## Part 1: Run it locally
 
@@ -57,7 +58,7 @@ With `npm run db:up` running:
 npm run lint
 npm run typecheck
 npm run test:coverage     # fails if coverage is below the floor
-npm run test:stack        # builds and tests the production setup; slower (not built yet)
+npm run test:stack        # builds and tests the production setup; needs ports 18080, 18443 and 18025 free
 ```
 
 The tests create and remove their own databases. Your local data is not touched.
@@ -99,11 +100,14 @@ They can take days:
 - **Open an account with an SMTP provider**, and add the SPF and DKIM records it gives you to your
   domain's DNS, so your emails don't go to spam.
 
+You don't have to wait for email: until it is ready, the server can keep emails in a private inbox
+(step 5).
+
 ### 2. Create the server
 
 In [Cloud Manager](https://cloud.linode.com):
 
-1. Create a Linode: **Ubuntu 24.04 LTS**, **Shared CPU, 2 GB**, with your SSH public key added.
+1. Create a Linode: **Debian 13**, **Shared CPU, 2 GB**, with your SSH public key added.
 2. Create a Cloud Firewall and attach it to the Linode. Set the default inbound policy to **Drop**,
    and accept inbound TCP ports **22**, **80** and **443**. Leave outbound on **Accept**.
 
@@ -111,35 +115,67 @@ Use Cloud Firewall rather than `ufw`: Docker's published ports bypass `ufw`.
 
 ### 3. Point the domain at it
 
-Add an `A` record for your domain with the Linode's IPv4 address, and an `AAAA` record if you use
-IPv6. Wait until this prints the Linode's address:
+Add an `A` record for your domain with the Linode's IPv4 address. Don't add an `AAAA` record unless
+it points at this Linode too. On the server, these two should print the same address:
 
 ```bash
-dig +short challenge.example.com
+getent ahostsv4 challenge.example.com | head -1
+ip -4 -br addr show eth0
 ```
 
-HTTPS certificates can't be issued until this works.
+HTTPS certificates can't be issued until they match.
 
 ### 4. Secure it and install Docker
 
-Connect with `ssh root@<server address>`, then:
+Connect with `ssh root@<server address>`, then update, and turn on automatic security updates
+(answer **Yes**):
 
 ```bash
-apt update && apt upgrade -y
-apt install -y docker.io docker-compose-v2 git
-adduser deploy                                   # choose a strong password
-usermod -aG sudo,docker deploy
-rsync -a --chown=deploy:deploy ~/.ssh /home/deploy
+apt update && apt full-upgrade -y
+apt install -y sudo git curl ca-certificates unattended-upgrades
+dpkg-reconfigure -plow unattended-upgrades
 ```
 
-**Keep this window open.** In a new one, check that `ssh deploy@<server address>` works. Only then
-turn off root and password logins, from the first window:
+Create the user you will work as. `~/.ssh/authorized_keys` must hold your public key, or the next
+steps lock you out:
+
+```bash
+cat ~/.ssh/authorized_keys                       # must not be empty
+adduser deploy                                   # choose a strong password; sudo asks for it
+usermod -aG sudo deploy
+install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
+install -m 600 -o deploy -g deploy ~/.ssh/authorized_keys /home/deploy/.ssh/
+```
+
+**Keep this window open.** In a new one, check that `ssh deploy@<server address>` works and that
+`sudo whoami` prints `root`. Only then turn off root and password logins, from the first window:
 
 ```bash
 printf 'PermitRootLogin no\nPasswordAuthentication no\n' > /etc/ssh/sshd_config.d/00-hardening.conf
 sshd -t && systemctl restart ssh
-reboot
 ```
+
+From now on, work as `deploy`. Install Docker from
+[Docker's own packages](https://docs.docker.com/engine/install/debian/), which include Compose v2:
+
+```bash
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+sudo tee /etc/apt/sources.list.d/docker.sources <<EOF
+Types: deb
+URIs: https://download.docker.com/linux/debian
+Suites: $(. /etc/os-release && echo "$VERSION_CODENAME")
+Components: stable
+Signed-By: /etc/apt/keyrings/docker.asc
+EOF
+sudo apt update
+sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo usermod -aG docker deploy
+```
+
+Log out and back in, then check that `docker run --rm hello-world` works. Membership of the
+`docker` group is equivalent to root, so guard the `deploy` login.
 
 ### 5. Get the code and add your settings
 
@@ -163,6 +199,10 @@ nano .env
 
 Never commit `.env`. Keep a copy of it in a password manager.
 
+**No email provider yet?** Use the temporary inbox instead: in `.env`, swap in the two commented-out
+lines at the bottom (`COMPOSE_FILE` and `SMTP_URL`). Emails then stay on the server, where only you
+can read them, through SSH (step 7). Switch to your provider before anyone else uses the service.
+
 ### 6. Start it
 
 ```bash
@@ -175,11 +215,15 @@ docker compose up -d --wait
 
 ```bash
 curl https://challenge.example.com/api/v1/health # {"api":"ok","database":"ok"}
-docker compose run --rm api node src/cli/send-test-email.ts --to you@example.com
+docker compose exec api node src/cli/send-test-email.ts --to you@example.com
 ```
 
 Open `https://challenge.example.com` on your phone: the page says the API and database are working.
 The test email should reach your inbox; check the spam folder too.
+
+**Using the temporary inbox?** From your own computer, run
+`ssh -L 8025:localhost:8025 deploy@<server address>`, then open <http://localhost:8025> while that
+connection stays open. The test email is there.
 
 Reboot once with `sudo reboot`. The page should be back within 3 minutes.
 
@@ -196,8 +240,8 @@ docker compose up -d --wait
 Expect a few seconds of downtime. If `migrate` fails, stop there: the old version is still serving
 and the data is unchanged.
 
-Run this at least **once a month, even if the code hasn't changed**, to get security fixes. Ubuntu's
-own updates (`sudo apt update && sudo apt upgrade`) don't cover what runs inside containers.
+Run this at least **once a month, even if the code hasn't changed**, to get security fixes. Debian's
+automatic updates don't cover what runs inside containers.
 
 **What happens to your data**: it is in a Docker volume on the server's disk, not inside the
 PostgreSQL container, so it survives updates, restarts and replaced containers. Only these put it
@@ -219,8 +263,16 @@ docker compose logs -f api                       # or caddy, postgres
 | Problem | Likely cause |
 |---------|--------------|
 | Browser shows a certificate error | DNS doesn't point at the server yet, or port 80 or 443 is closed: see `docker compose logs caddy` |
-| Test email times out | Akamai is still blocking the port: see step 1 |
+| `docker compose build` stops with `Killed`, or exit code 137 | Not enough memory. Add 1 GB of swap (below), then build again |
+| Test email times out | Akamai is still blocking the port: see step 1, or use the temporary inbox (step 5) |
 | Page says the database is unavailable | See `docker compose logs postgres`. If you changed a password in `.env` after the first start, change it back: the database keeps its original one |
+
+To add 1 GB of swap:
+
+```bash
+sudo fallocate -l 1G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+```
 
 ### Before storing real people's data
 

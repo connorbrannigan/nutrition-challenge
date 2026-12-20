@@ -25,7 +25,7 @@ Contract: openapi-typescript
 **Testing**: Jest 30 with `@swc/jest`; Fastify `inject()` against real PostgreSQL; real Mailpit;
 React Testing Library with jsdom; a smoke test of the production stack
 
-**Target Platform**: WSL 2 for development; one Linode (Ubuntu 24.04) with Docker Compose; phone
+**Target Platform**: WSL 2 for development; one Linode (Debian 13) with Docker Compose; phone
 browsers first
 
 **Project Type**: Web application (API + single-page app) in an npm-workspaces monorepo
@@ -88,6 +88,7 @@ Dockerfile                  # one file, two targets: api, web
 compose.yaml                # postgres: shared by every environment
 compose.dev.yaml            # + local ports and Mailpit (FR-009, FR-010)
 compose.prod.yaml           # + api, migrate, caddy (FR-014 to FR-017)
+compose.mailpit.yaml        # + temporary server inbox (FR-021)
 .github/workflows/ci.yml    # FR-013
 
 docker/postgres/init/

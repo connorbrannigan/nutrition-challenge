@@ -17,7 +17,7 @@ connection URL.
 | `npm run typecheck` | Type checks every workspace | FR-013 |
 | `npm test` | All Jest tests | FR-012 |
 | `npm run test:coverage` | The same, with coverage floors | FR-013 |
-| `npm run test:stack` | Builds and smoke-tests the production stack, isolated from local data | US3 |
+| `npm run test:stack` | Builds and smoke-tests the production stack, isolated from local data; needs ports 18080, 18443 and 18025 free | US3 |
 
 ## Server, from the repository root
 
@@ -27,7 +27,7 @@ connection URL.
 | `docker compose build --pull` | Builds the API and web images on the newest base images | FR-014 |
 | `docker compose run --rm migrate` | Applies pending migrations | FR-004 |
 | `docker compose up -d --wait` | Starts or updates the service | FR-014 |
-| `docker compose run --rm api node src/cli/send-test-email.ts --to <address>` | Sends a test email | FR-005 |
+| `docker compose exec api node src/cli/send-test-email.ts --to <address>` | Sends a test email | FR-005 |
 
 ## Output of the test email command
 

@@ -1,0 +1,9 @@
+# Temporary inbox on the server until real email works (FR-021). Add this file to COMPOSE_FILE
+# and set SMTP_URL=smtp://mailpit:1025. The inbox is published on 127.0.0.1 only: open it through
+# SSH, never from the internet.
+services:
+  mailpit:
+    image: axllent/mailpit:v1.27
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025'
