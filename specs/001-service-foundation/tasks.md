@@ -26,10 +26,10 @@ description: "Task list for the service foundation"
 
 **Purpose**: A repository that installs, lints and type checks.
 
-- [ ] T001 Create the npm workspace: `package.json` (workspaces, `engines.node` `>=24.12 <25`, root scripts from contracts/commands.md), `.nvmrc`, `.npmrc` with `engine-strict=true`, and `apps/api/package.json`, `apps/web/package.json`, `packages/contracts/package.json` with the dependencies in plan.md; commit `package-lock.json` (FR-001, FR-006)
-- [ ] T002 [P] Configure TypeScript in `tsconfig.base.json` and a `tsconfig.json` in `apps/api`, `apps/web` and `packages/contracts`; in the API set `erasableSyntaxOnly`, `verbatimModuleSyntax`, `allowImportingTsExtensions` and `noEmit` (R1)
-- [ ] T003 [P] Configure linting and formatting in `eslint.config.js`, `.prettierrc` and `.prettierignore`, excluding `specs/`, `.specify/`, `.claude/` and generated files (FR-013)
-- [ ] T004 [P] Configure Jest in `apps/api/jest.config.cjs` (loads the root `.env` if present; transforms Kysely, which ships only ES modules) and `apps/web/jest.config.cjs` (jsdom, CSS stub in `apps/web/tests/support/style-stub.cjs`)
+- [X] T001 Create the npm workspace: `package.json` (workspaces, `engines.node` `>=24.12 <25`, root scripts from contracts/commands.md), `.nvmrc`, `.npmrc` with `engine-strict=true`, and `apps/api/package.json`, `apps/web/package.json`, `packages/contracts/package.json` with the dependencies in plan.md; commit `package-lock.json` (FR-001, FR-006)
+- [X] T002 [P] Configure TypeScript in `tsconfig.base.json` and a `tsconfig.json` in `apps/api`, `apps/web` and `packages/contracts`; in the API set `erasableSyntaxOnly`, `verbatimModuleSyntax`, `allowImportingTsExtensions` and `noEmit` (R1)
+- [X] T003 [P] Configure linting and formatting in `eslint.config.js`, `.prettierrc` and `.prettierignore`, excluding `specs/`, `.specify/`, `.claude/` and generated files (FR-013)
+- [X] T004 [P] Configure Jest in `apps/api/jest.config.cjs` (loads the root `.env` if present; transforms Kysely, which ships only ES modules) and `apps/web/jest.config.cjs` (jsdom, CSS stub in `apps/web/tests/support/style-stub.cjs`)
 
 **Checkpoint**: `npm install`, `npm run lint`, `npm run typecheck` and `npm test` succeed.
 

@@ -1,0 +1,7 @@
+dist/
+coverage/
+package-lock.json
+packages/contracts/src/generated.ts
+specs/
+.specify/
+.claude/

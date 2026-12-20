@@ -1,0 +1,27 @@
+{
+  "name": "@nc/api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch --env-file=../../.env src/server.ts",
+    "db:migrate": "node --env-file=../../.env src/cli/migrate.ts",
+    "email:test": "node --env-file=../../.env src/cli/send-test-email.ts",
+    "typecheck": "tsc -p .",
+    "test": "jest",
+    "test:coverage": "jest --coverage"
+  },
+  "dependencies": {
+    "fastify": "^5.12.8",
+    "kysely": "^0.29.9",
+    "nodemailer": "^10.6.2",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@nc/contracts": "*",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pg": "^8.23.1",
+    "ajv": "^8.20.0",
+    "yaml": "^2.9.1"
+  }
+}

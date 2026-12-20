@@ -1,0 +1,16 @@
+{
+  "name": "@nc/contracts",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "generate": "openapi-typescript openapi.yaml --output src/generated.ts",
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.13.0"
+  }
+}
