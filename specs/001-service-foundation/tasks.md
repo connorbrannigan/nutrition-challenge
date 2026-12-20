@@ -108,15 +108,15 @@ test email appears in Mailpit.
 
 ### Tests for User Story 3 (write first, see them fail) ⚠️
 
-- [ ] T028 [US3] Write `deploy/smoke-test.sh` and the root `test:stack` script. Use a separate Compose project and temporary settings, and always clean up only that project. Check: HTTPS page and health using a local certificate; HTTP redirects to HTTPS; only ports 80 and 443 published; API not running as root or holding the admin password; test email command fails cleanly when its mail server is unreachable; a marker row survives a restart and a repeated build, migrate and start; services have a restart policy (FR-004, FR-005, FR-014 to FR-017)
+- [ ] T028 [US3] Write `deploy/smoke-test.sh` and the root `test:stack` script. Use a separate Compose project and temporary settings, and always clean up only that project. Use the temporary Mailpit inbox for email. Check: HTTPS page and health using a local certificate; HTTP redirects to HTTPS; only ports 80 and 443 published to the internet, and the inbox only on `127.0.0.1`; API not running as root or holding the admin password; the test email command delivers to the inbox; a marker row survives a restart and a repeated build, migrate and start; services have a restart policy (FR-004, FR-005, FR-014 to FR-017, FR-021)
 
 ### Implementation for User Story 3
 
 - [ ] T029 [P] [US3] Create `deploy/Caddyfile`: site from data-model.md `Settings.DOMAIN`, `/api` forwarded to the API, web app files with a fallback to `index.html`, and security headers (FR-015)
 - [ ] T030 [P] [US3] Create `Dockerfile` with an `api` target (production dependencies, runs as the `node` user) and a `web` target (built files in a Caddy 2 image), plus `.dockerignore` excluding `.env` files; remove the skip in T023 (FR-014)
-- [ ] T031 [US3] Create `compose.prod.yaml` (`api`, one-off `migrate`, `caddy`; restart policies; API health check; log size limits; only Caddy publishes ports; only `migrate` gets the admin URL) and `deploy/.env.example` with the server settings from data-model.md `Settings` (FR-007, FR-014 to FR-017)
+- [ ] T031 [US3] Create `compose.prod.yaml` (`api`, one-off `migrate`, `caddy`; restart policies; API health check; log size limits; only Caddy publishes ports; only `migrate` gets the admin URL) and `deploy/.env.example` with the server settings from data-model.md `Settings`; create `compose.mailpit.yaml` for the temporary inbox (inbox on `127.0.0.1` only) and extend `apps/api/tests/unit/versions.test.ts` so the Mailpit version agrees across Compose files (FR-006, FR-007, FR-014 to FR-017, FR-021)
 - [ ] T032 [US3] Make `deploy/smoke-test.sh` pass, then run it as a second job in `.github/workflows/ci.yml` (FR-013, FR-014)
-- [ ] T033 [US3] **With the user, who provides the Linode, domain and SMTP account**: follow Part 2 of `specs/001-service-foundation/quickstart.md` from start to finish and correct it where needed. Record: setup time (SC-002), page over HTTPS on a phone, email in a real inbox, recovery after a reboot (SC-003), an update with data kept, outside port scan (SC-005), and whether 2 GB is enough to build (R9) (FR-015 to FR-017, FR-019, FR-020)
+- [ ] T033 [US3] **With the user, who provides the Linode and domain, and later the SMTP account**: follow Part 2 of `specs/001-service-foundation/quickstart.md` from start to finish and correct it where needed. Record: setup time (SC-002), page over HTTPS on a phone, email in the temporary inbox through SSH and later in a real inbox, recovery after a reboot (SC-003), an update with data kept, outside port scan (SC-005), and whether 2 GB is enough to build (R9) (FR-015 to FR-017, FR-019 to FR-021)
 
 **Checkpoint**: The service is live at a public address.
 
@@ -141,7 +141,7 @@ test email appears in Mailpit.
 | US2-2 Development data unchanged by tests | T026 | |
 | US2-3 CI fails when a check fails | | T027 |
 | US3-1 Public HTTPS page | T028 (local certificate) | T033 |
-| US3-2 Real email delivered | T014 (Mailpit) | T033 |
+| US3-2 Real email delivered | T014, T028 (Mailpit) | T033, once the SMTP account is ready |
 | US3-3 Recovers after a reboot | T028 (restart) | T033 |
 | US3-4 Update keeps data | T028 | T033 |
 | US3-5 Database and API not reachable | T028 (published ports) | T033 |
@@ -155,8 +155,8 @@ Complexity Tracking, except US2-3: CI can't test its own failure.
 - **Setup → Foundational → US1 → US2 → US3 → Polish.** US2 and US3 test and package what US1
   builds. US3's files (T028–T031) can be written alongside US2; T032 needs T025.
 - **Within US1**: T011 before T012 and T013; T016 before T017 and T018; T018 and T020 before T021.
-- **T033 waits on you**: the SMTP unblock request, domain and provider account can take days, so
-  start those now. T034 doesn't need T033; T035 does.
+- **T033 waits on you** for the Linode and domain. With the temporary inbox it doesn't wait for
+  email; only its last check, real delivery, does. T034 doesn't need T033; T035 does.
 
 ### Parallel opportunities
 

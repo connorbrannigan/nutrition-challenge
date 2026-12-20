@@ -42,12 +42,14 @@ PostgreSQL, `psql` and global npm packages do **not** need to be installed on th
 | Docker Engine with Compose | Compose v2 or later | Runs every part of the service |
 | PostgreSQL (container) | 17 | Database, stored on a persistent volume |
 | Domain name | — | Public address; needed for HTTPS |
-| SMTP provider account | — | Sends real email; replaces Mailpit |
+| SMTP provider account | — | Sends real email |
+| Mailpit (container), temporary | as locally | Private inbox until real email works |
 
 Node.js is not installed on the server itself; it runs inside the service's containers.
 
 **Long lead time**: Akamai may block outgoing SMTP ports on new accounts until a support request
 is approved. Raise that request first, or choose a provider that offers another port (e.g. 2525).
+Until real email works, the server can catch email in a private Mailpit inbox (FR-021).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -188,6 +190,10 @@ on a phone.
   API's own port MUST NOT be.
 - **FR-017**: The service MUST restart by itself after a crash or reboot, and its data MUST survive
   restarts and updates.
+- **FR-021**: Until real email works, the operator MAY switch on a Mailpit inbox on the server
+  through settings alone. Its inbox MUST be reachable only through an SSH connection to the server,
+  never from the internet. Real email MUST replace it before anyone but the operator uses the
+  service.
 
 **Quickstart guides**
 
@@ -218,7 +224,9 @@ on a phone.
   piece is brought in only if a requirement here needs it.
 - One instance is enough for the expected load (about 110 people); short downtime during an update
   is acceptable.
-- The domain name and SMTP provider are chosen by the operator when deploying.
+- The domain name and SMTP provider are chosen by the operator when deploying. The temporary
+  Mailpit inbox (FR-021) lets the server be set up before the SMTP provider is ready, but it can't
+  satisfy User Story 3 scenario 2, which needs delivery to a real inbox.
 - Updates are deployed by hand from the quickstart.
 
 ## Out of Scope
