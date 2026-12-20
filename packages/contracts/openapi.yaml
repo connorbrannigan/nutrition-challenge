@@ -1,0 +1,41 @@
+openapi: 3.0.3
+info:
+  title: Nutrition Challenge API
+  version: 1.0.0
+servers:
+  - url: /api/v1
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Reports whether the API is running and can reach the database (FR-002)
+      description: Public. Takes no input and reveals no versions, addresses or error details.
+      security: []
+      responses:
+        '200':
+          description: The API and database are working.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example: { api: ok, database: ok }
+        '503':
+          description: The API is running but can't reach the database.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example: { api: ok, database: unavailable }
+components:
+  schemas:
+    Health:
+      type: object
+      additionalProperties: false
+      required: [api, database]
+      properties:
+        api:
+          type: string
+          enum: [ok]
+        database:
+          type: string
+          enum: [ok, unavailable]
