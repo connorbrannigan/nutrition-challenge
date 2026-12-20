@@ -17,6 +17,5 @@ module.exports = {
   },
   moduleNameMapper: { '\\.css$': '<rootDir>/tests/support/style-stub.cjs' },
   setupFilesAfterEnv: ['@testing-library/jest-dom'],
-  passWithNoTests: true,
   collectCoverageFrom: ['src/**/*.{ts,tsx}'],
 };
