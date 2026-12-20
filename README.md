@@ -64,6 +64,46 @@ Each feature follows the Spec Kit workflow:
 Specs, plans and tasks are committed alongside the code, so you can follow any feature from
 the original requirement to the line that implements it.
 
+## Getting started
+
+You need Node.js 24 (24.12 or later), Git and Docker with Compose. The full list, with
+versions, is in the [spec's dependency list](specs/001-service-foundation/spec.md#dependencies).
+
+- **On your computer:** [run it locally](specs/001-service-foundation/quickstart.md#part-1-run-it-locally)
+- **On a server:** [set it up on an Akamai (Linode) server](specs/001-service-foundation/quickstart.md#part-2-set-it-up-on-a-server)
+
+The quick version, for running it locally:
+
+```bash
+cp .env.example .env
+npm install
+npm run db:up && npm run db:migrate
+npm run dev        # web app on http://localhost:5173
+```
+
+### Main commands
+
+| Command                                | What it does                                                   |
+| -------------------------------------- | -------------------------------------------------------------- |
+| `npm run db:up` / `npm run db:down`    | Start or stop the local database and test inbox (data is kept) |
+| `npm run db:migrate`                   | Bring the database up to date                                  |
+| `npm run db:reset`                     | Wipe local data and start fresh                                |
+| `npm run dev`                          | Run the API and web app, reloading on changes                  |
+| `npm run email:test -- --to <address>` | Send a test email (locally it lands in http://localhost:8025)  |
+| `npm run lint` / `npm run typecheck`   | Check style and types                                          |
+| `npm test` / `npm run test:coverage`   | Run the tests, with or without coverage floors                 |
+| `npm run test:stack`                   | Build and smoke-test the production setup                      |
+
 ## Status
 
-Early stages: the constitution is in place and feature specs are next.
+**Service foundation (feature 001): done and running live.** It runs locally with one command
+set, CI checks every change, and it is deployed on an Akamai server with HTTPS. The page only
+reports whether the API and database are working; there are no participant features yet.
+
+Still open:
+
+- **Real email.** The server uses a temporary private inbox until outgoing email is approved
+  and an email provider is set up. Real email is required before anyone else uses the service.
+- **Final consistency check** for feature 001 (task T035), after real email works.
+
+Next: the participant and challenge features.

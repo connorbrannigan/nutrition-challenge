@@ -126,7 +126,7 @@ test email appears in Mailpit.
 
 ## Phase 6: Polish
 
-- [ ] T034 Update `README.md`: link both quickstart parts, list the main commands and bring **Status** up to date (FR-020)
+- [X] T034 Update `README.md`: link both quickstart parts, list the main commands and bring **Status** up to date (FR-020)
 - [ ] T035 Remove the draft notice from `specs/001-service-foundation/quickstart.md`, confirm that spec, plan, research and contracts match the code, and check that every FR is named in at least one test or recorded manual check
 
 ---
