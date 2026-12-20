@@ -17,7 +17,7 @@ connection URL.
 | `npm run typecheck` | Type checks every workspace | FR-013 |
 | `npm test` | All Jest tests | FR-012 |
 | `npm run test:coverage` | The same, with coverage floors | FR-013 |
-| `npm run test:stack` | Builds and smoke-tests the production stack, isolated from local data; needs ports 80, 443 and 18025 free | US3 |
+| `npm run test:stack` | Builds and smoke-tests the production stack, isolated from local data; needs ports 18080, 18443 and 18025 free | US3 |
 
 ## Server, from the repository root
 

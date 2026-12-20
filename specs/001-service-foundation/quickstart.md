@@ -58,7 +58,7 @@ With `npm run db:up` running:
 npm run lint
 npm run typecheck
 npm run test:coverage     # fails if coverage is below the floor
-npm run test:stack        # builds and tests the production setup; needs ports 80, 443 and 18025 free
+npm run test:stack        # builds and tests the production setup; needs ports 18080, 18443 and 18025 free
 ```
 
 The tests create and remove their own databases. Your local data is not touched.
