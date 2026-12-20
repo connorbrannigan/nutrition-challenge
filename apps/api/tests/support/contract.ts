@@ -35,3 +35,11 @@ export function expectToMatchContract(
   validate(response.json());
   expect(validate.errors ?? []).toEqual([]);
 }
+
+/** Fails unless the body matches a named schema in the contract, e.g. 'Error'. */
+export function expectToMatchSchema(name: string, body: unknown): void {
+  const validate = ajv.getSchema(`contract#/components/schemas/${name}`);
+  if (!validate) throw new Error(`No schema named ${name} in the contract`);
+  validate(body);
+  expect(validate.errors ?? []).toEqual([]);
+}

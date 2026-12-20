@@ -1,22 +1,35 @@
+import type { Writable } from 'node:stream';
+
 import type { Health } from '@nc/contracts';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 
+import { type Database, isReachable } from './db/connection.ts';
+import { handleError } from './routes/errors.ts';
+
 export interface AppDeps {
-  isDatabaseReachable: () => Promise<boolean>;
+  db: Database;
+  /** Log to standard output. */
   logger?: boolean;
+  /** Log here instead, for tests. */
+  logStream?: Writable;
 }
 
-export function buildApp({ isDatabaseReachable, logger = false }: AppDeps): FastifyInstance {
+export function buildApp({ db, logger = false, logStream }: AppDeps): FastifyInstance {
   const app = Fastify({
     // Requests are logged without addresses or headers (Constitution IV).
-    logger: logger && {
+    logger: (logger || logStream !== undefined) && {
       serializers: { req: ({ method, url }: FastifyRequest) => ({ method, url }) },
+      ...(logStream && { stream: logStream }),
     },
+    // Caddy replaces any client-sent X-Forwarded-For, and the API's port isn't public (R4).
+    trustProxy: true,
   });
+
+  app.setErrorHandler(handleError);
 
   // Checked every few seconds in production, so only problems are logged.
   app.get('/api/v1/health', { logLevel: 'warn' }, async (_request, reply) => {
-    const reachable = await isDatabaseReachable();
+    const reachable = await isReachable(db);
     const health: Health = { api: 'ok', database: reachable ? 'ok' : 'unavailable' };
     return reply.code(reachable ? 200 : 503).send(health);
   });

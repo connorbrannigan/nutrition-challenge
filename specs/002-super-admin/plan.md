@@ -17,7 +17,7 @@ and alternatives are in [research.md](./research.md).
 
 **Language/Version**: TypeScript 5.9 (strict) on Node.js 24 LTS, 24.12 or later (unchanged)
 
-**Primary Dependencies**: unchanged from feature 001, plus `@fastify/cookie`. Password hashing uses
+**Primary Dependencies**: unchanged from feature 001, plus `cookie` (already used by Fastify's test tools). Password hashing uses
 `node:crypto` argon2, so no native package is added (R1). Tests add `ajv-formats`, so the contract
 check also verifies `uuid` and `date-time` values
 
@@ -54,7 +54,7 @@ subcommands, 2 screens
 | IV. Privacy & Security | ✅ | argon2id (R1); sign-in rate-limited per email and per source (R4); server-side sessions that end at once (R2); only hashes of tokens, emails and addresses in the session and failure tables; one message and equal timing for wrong password and unknown email (R5); passwords never on the command line (R9); a log test for FR-018 (R13); an append-only audit log of gym state changes (R14) |
 | V. API-First | ✅ | All 7 operations are in [openapi.yaml](../../packages/contracts/openapi.yaml) before any route is written; types are generated from it; every response is checked against it |
 | VI. Mobile-First | ✅ | Two screens designed at 360 px; form fields and buttons come from one small shared set in `apps/web/src/components/` |
-| VII. Simplicity | ✅ | No router, auth library, session library or rate-limit plugin; one new dependency (`@fastify/cookie`). Business rules are pure functions in `domain/`, kept apart from HTTP routes and database queries |
+| VII. Simplicity | ✅ | No router, auth library, session library or rate-limit plugin; one new dependency (`cookie`). Business rules are pure functions in `domain/`, kept apart from HTTP routes and database queries |
 | Tech constraints | ✅ | Monorepo, Node, React, Jest, WSL; server steps in the repository's guide |
 
 **Endpoint test categories (Principle II)**: every super-admin operation is tested for success,

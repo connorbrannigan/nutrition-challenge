@@ -3,7 +3,7 @@ import { type AddressInfo, createServer, type Socket } from 'node:net';
 import { sql } from 'kysely';
 
 import { buildApp } from '../../src/app.ts';
-import { connect, type Database, isReachable } from '../../src/db/connection.ts';
+import { connect, type Database } from '../../src/db/connection.ts';
 import { expectToMatchContract } from '../support/contract.ts';
 import { createTestDatabase, type TestDatabase } from '../support/db.ts';
 
@@ -24,8 +24,7 @@ describe('GET /api/v1/health (FR-002)', () => {
     await database.drop();
   });
 
-  const getHealth = (target: Database) =>
-    buildApp({ isDatabaseReachable: () => isReachable(target) }).inject('/api/v1/health');
+  const getHealth = (target: Database) => buildApp({ db: target }).inject('/api/v1/health');
 
   it('reports that the API and database are working', async () => {
     const response = await getHealth(db);

@@ -25,7 +25,9 @@ reference material: its session and rate-limit designs are reused here in simple
   `Max-Age=43200`. Every super-admin request looks the hash up and refuses it if missing or
   expired. Sign-out deletes the row; resetting a password deletes the account's rows; removing an
   account deletes them through the foreign key. Expired rows are deleted at each sign-in.
-  `@fastify/cookie` reads and writes the cookie.
+  The `cookie` package reads and writes the cookie. (`@fastify/cookie` was tried first, but it
+  loads `cookie` with a dynamic `import()`, which Jest can't run without an experimental Node
+  flag; one cookie doesn't need a plugin.)
 - **Rationale**: FR-011, FR-006 and FR-007 need sessions to end at once, which a database row
   gives and a signed token can't. A stolen copy of the table holds no usable tokens.
 - **Local development**: browsers treat `http://localhost` as secure, so the `Secure` cookie works
