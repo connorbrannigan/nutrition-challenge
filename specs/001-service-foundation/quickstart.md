@@ -3,8 +3,9 @@
 How to run Nutrition Challenge [on your machine](#part-1-run-it-locally) and
 [on an Akamai (Linode) server](#part-2-set-it-up-on-a-server).
 
-> **Status**: Part 1 works, and was followed on a fresh clone on 2026-12-20. `npm run test:stack` and
-> Part 2 are drafts until User Story 3 is built.
+> **Status**: Part 1 was followed on a fresh clone on 2026-12-20. Everything in Part 2 is checked on
+> every push by `npm run test:stack`, but Part 2 itself is a draft until it has been followed on a
+> real server.
 
 ## Part 1: Run it locally
 
@@ -57,7 +58,7 @@ With `npm run db:up` running:
 npm run lint
 npm run typecheck
 npm run test:coverage     # fails if coverage is below the floor
-npm run test:stack        # builds and tests the production setup; slower (not built yet)
+npm run test:stack        # builds and tests the production setup; needs ports 80, 443 and 18025 free
 ```
 
 The tests create and remove their own databases. Your local data is not touched.
@@ -98,6 +99,9 @@ They can take days:
 - **Get a domain name.**
 - **Open an account with an SMTP provider**, and add the SPF and DKIM records it gives you to your
   domain's DNS, so your emails don't go to spam.
+
+You don't have to wait for email: until it is ready, the server can keep emails in a private inbox
+(step 5).
 
 ### 2. Create the server
 
@@ -163,6 +167,10 @@ nano .env
 
 Never commit `.env`. Keep a copy of it in a password manager.
 
+**No email provider yet?** Use the temporary inbox instead: in `.env`, swap in the two commented-out
+lines at the bottom (`COMPOSE_FILE` and `SMTP_URL`). Emails then stay on the server, where only you
+can read them, through SSH (step 7). Switch to your provider before anyone else uses the service.
+
 ### 6. Start it
 
 ```bash
@@ -175,11 +183,15 @@ docker compose up -d --wait
 
 ```bash
 curl https://challenge.example.com/api/v1/health # {"api":"ok","database":"ok"}
-docker compose run --rm api node src/cli/send-test-email.ts --to you@example.com
+docker compose exec api node src/cli/send-test-email.ts --to you@example.com
 ```
 
 Open `https://challenge.example.com` on your phone: the page says the API and database are working.
 The test email should reach your inbox; check the spam folder too.
+
+**Using the temporary inbox?** From your own computer, run
+`ssh -L 8025:localhost:8025 deploy@<server address>`, then open <http://localhost:8025> while that
+connection stays open. The test email is there.
 
 Reboot once with `sudo reboot`. The page should be back within 3 minutes.
 
@@ -219,7 +231,7 @@ docker compose logs -f api                       # or caddy, postgres
 | Problem | Likely cause |
 |---------|--------------|
 | Browser shows a certificate error | DNS doesn't point at the server yet, or port 80 or 443 is closed: see `docker compose logs caddy` |
-| Test email times out | Akamai is still blocking the port: see step 1 |
+| Test email times out | Akamai is still blocking the port: see step 1, or use the temporary inbox (step 5) |
 | Page says the database is unavailable | See `docker compose logs postgres`. If you changed a password in `.env` after the first start, change it back: the database keeps its original one |
 
 ### Before storing real people's data

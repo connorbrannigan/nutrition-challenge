@@ -45,3 +45,10 @@ jobs:
         run: |
           npm run db:reset
           test -z "$(docker compose exec -T postgres psql -U postgres -d nutrition -Atc "SELECT to_regclass('ci_marker')")"
+
+  production-stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: npm run test:stack
