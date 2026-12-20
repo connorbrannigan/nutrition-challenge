@@ -15,7 +15,6 @@ const swc = (syntax) => [
 /** @type {import('jest').Config} */
 module.exports = {
   testEnvironment: 'node',
-  roots: ['<rootDir>/tests'],
   globalSetup: '<rootDir>/tests/support/global-setup.ts',
   transform: {
     '^.+\\.ts$': swc('typescript'),
@@ -23,5 +22,8 @@ module.exports = {
   },
   // These ship only ES modules, so Jest has to transform them (the rest come with Fastify).
   transformIgnorePatterns: ['/node_modules/(?!(kysely|cookie|set-cookie-parser|toad-cache)/)'],
-  collectCoverageFrom: ['src/**/*.ts'],
+  // server.ts and cli/ are tested by running them as processes, which Jest can't measure.
+  collectCoverageFrom: ['src/**/*.ts', '!src/server.ts', '!src/cli/**'],
+  // Constitution II: 80% overall. Add 90% for business logic with the first business logic.
+  coverageThreshold: { global: { lines: 80, branches: 80, functions: 80, statements: 80 } },
 };

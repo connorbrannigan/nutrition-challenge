@@ -1,7 +1,6 @@
 /** @type {import('jest').Config} */
 module.exports = {
   testEnvironment: 'jsdom',
-  roots: ['<rootDir>/tests'],
   transform: {
     '^.+\\.tsx?$': [
       '@swc/jest',
@@ -17,5 +16,8 @@ module.exports = {
   },
   moduleNameMapper: { '\\.css$': '<rootDir>/tests/support/style-stub.cjs' },
   setupFilesAfterEnv: ['@testing-library/jest-dom'],
-  collectCoverageFrom: ['src/**/*.{ts,tsx}'],
+  // main.tsx only mounts the page.
+  collectCoverageFrom: ['src/**/*.{ts,tsx}', '!src/main.tsx'],
+  // Constitution II: 80% overall. Add 90% for business logic with the first business logic.
+  coverageThreshold: { global: { lines: 80, branches: 80, functions: 80, statements: 80 } },
 };

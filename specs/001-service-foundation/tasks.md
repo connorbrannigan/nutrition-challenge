@@ -87,11 +87,11 @@ test email appears in Mailpit.
 
 ### Tests for User Story 2 (write first, see them fail) ⚠️
 
-- [ ] T023 [P] [US2] Write `apps/api/tests/unit/versions.test.ts`: the Node major version agrees in `.nvmrc`, `package.json` and every `FROM node:` line in `Dockerfile` (skip `Dockerfile` until T030 creates it) (FR-006)
+- [X] T023 [P] [US2] Write `apps/api/tests/unit/versions.test.ts`: the Node major version agrees in `.nvmrc`, `package.json` and every `FROM node:` line in `Dockerfile` (skip `Dockerfile` until T030 creates it) (FR-006)
 
 ### Implementation for User Story 2
 
-- [ ] T024 [US2] Set the 80% coverage floors in `apps/api/jest.config.cjs` and `apps/web/jest.config.cjs`, leaving out only entry points that contain no logic, and add tests if either app falls short (FR-013)
+- [X] T024 [US2] Set the 80% coverage floors in `apps/api/jest.config.cjs` and `apps/web/jest.config.cjs`, counting files that no test imports, leaving out only `apps/web/src/main.tsx` and the API's `server.ts` and `cli/` (tested as separate processes, which Jest can't measure), and add tests if either app falls short (FR-013)
 - [ ] T025 [US2] Create `.github/workflows/ci.yml`, run on push and pull request: Node from `.nvmrc`, `npm ci`, `.env` copied from `.env.example`, `npm run db:up`, lint, type checks, generated contract types up to date, `npm run test:coverage` (FR-013)
 - [ ] T026 [US2] Add local data checks to `.github/workflows/ci.yml`: create a marker table in the development database before the tests; confirm that it is there after them and after `db:down` and `db:up`, and gone after `db:reset` (FR-009, FR-012)
 - [ ] T027 [US2] With the user's approval to push, confirm that CI passes in under 10 minutes (SC-004) and that a deliberately failing test makes it fail, then remove that test; no file changes remain in `apps/api/tests/`
