@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const root = path.join(__dirname, '../../../..');
@@ -12,15 +12,19 @@ describe('Node.js version (FR-006)', () => {
     expect(engines.node).toMatch(new RegExp(`^>=${major}\\.\\d+ <${major + 1}$`));
   });
 
-  // The Dockerfile arrives with User Story 3 (T030), which removes this condition.
-  (existsSync(path.join(root, 'Dockerfile')) ? it : it.skip)(
-    'is the same in every Dockerfile stage as in .nvmrc',
-    () => {
-      const majors = [...read('Dockerfile').matchAll(/^FROM node:(\d+)/gm)].map((m) =>
-        Number(m[1]),
-      );
-      expect(majors.length).toBeGreaterThan(0);
-      expect(new Set(majors)).toEqual(new Set([major]));
-    },
-  );
+  it('is the same in every Dockerfile stage as in .nvmrc', () => {
+    const majors = [...read('Dockerfile').matchAll(/^FROM node:(\d+)/gm)].map((m) => Number(m[1]));
+    expect(majors.length).toBeGreaterThan(0);
+    expect(new Set(majors)).toEqual(new Set([major]));
+  });
+});
+
+describe('Mailpit version (FR-006)', () => {
+  it('is the same in every Compose file', () => {
+    const tags = ['compose.dev.yaml', 'compose.mailpit.yaml'].map(
+      (file) => read(file).match(/image: axllent\/mailpit:(\S+)/)?.[1],
+    );
+    expect(tags[0]).toBeDefined();
+    expect(tags[1]).toBe(tags[0]);
+  });
 });
