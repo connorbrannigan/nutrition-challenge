@@ -40,7 +40,8 @@ Docker Compose 5.8. "PR #2" is the closed pull request that the spec allows as r
 - **Rationale**: Type-safe SQL that stays close to SQL, with a built-in migrator. PR #2 showed that
   it suits PostgreSQL row-level security.
 - **Must handle**: the pool emits an error when the database goes away, which crashes Node unless
-  it is listened for. Connection and query timeouts are 2 seconds. With both in place, the API
+  it is listened for. Connecting and the health check each give up after 2 seconds. The limit is
+  on the health check, not on every query, so a slow migration isn't cut off. With this, the API
   returned 503 while PostgreSQL was stopped and recovered without a restart (**tested**).
 - **Alternatives**: Prisma (own schema language, awkward with row-level security); raw `pg` (needs a
   separate migration tool).

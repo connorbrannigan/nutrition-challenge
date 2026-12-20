@@ -16,12 +16,12 @@ const swc = (syntax) => [
 module.exports = {
   testEnvironment: 'node',
   roots: ['<rootDir>/tests'],
+  globalSetup: '<rootDir>/tests/support/global-setup.ts',
   transform: {
     '^.+\\.ts$': swc('typescript'),
     '^.+\\.js$': swc('ecmascript'),
   },
-  // Kysely ships only ES modules, so Jest has to transform it.
-  transformIgnorePatterns: ['/node_modules/(?!kysely/)'],
-  passWithNoTests: true,
+  // These ship only ES modules, so Jest has to transform them (the rest come with Fastify).
+  transformIgnorePatterns: ['/node_modules/(?!(kysely|cookie|set-cookie-parser|toad-cache)/)'],
   collectCoverageFrom: ['src/**/*.ts'],
 };

@@ -59,18 +59,18 @@ test email appears in Mailpit.
 
 ### Tests for User Story 1 (write first, see them fail) ⚠️
 
-- [ ] T011 [US1] Create the test database helper in `apps/api/tests/support/db.ts` and `apps/api/tests/support/global-setup.ts`: randomly named databases, dropped afterwards, with leftovers from interrupted runs removed at the start of the next (FR-012, R8)
-- [ ] T012 [P] [US1] Write migration tests in `apps/api/tests/integration/migrate.test.ts` using example migrations: applies them, safe to repeat, works with an empty list, and a failure undoes the whole run and is reported (FR-004)
-- [ ] T013 [P] [US1] Write health tests in `apps/api/tests/integration/health.test.ts`: `200` with a working database; `503` within 3 seconds without one; recovery after connections are cut, without a restart; every response matches `packages/contracts/openapi.yaml`; connected as `app_user`, not a superuser (FR-002)
-- [ ] T014 [P] [US1] Write test email tests in `apps/api/tests/integration/send-test-email.test.ts` against real Mailpit: delivered message read back through Mailpit's API using a unique address; bad or missing `--to`; unreachable server; password never in the output (FR-005)
+- [X] T011 [US1] Create the test database helper in `apps/api/tests/support/db.ts` and `apps/api/tests/support/global-setup.ts`: randomly named databases, dropped afterwards, with leftovers from interrupted runs removed at the start of the next (FR-012, R8)
+- [X] T012 [P] [US1] Write migration tests in `apps/api/tests/integration/migrate.test.ts` using example migrations: applies them, safe to repeat, works with an empty list, and a failure undoes the whole run and is reported (FR-004)
+- [X] T013 [P] [US1] Write health tests in `apps/api/tests/integration/health.test.ts`: `200` with a working database; `503` within 3 seconds without one; recovery after connections are cut, without a restart; every response matches `packages/contracts/openapi.yaml`; connected as `app_user`, not a superuser (FR-002)
+- [X] T014 [P] [US1] Write test email tests in `apps/api/tests/integration/send-test-email.test.ts` against real Mailpit: delivered message read back through Mailpit's API using a unique address; bad or missing `--to`; unreachable server; password never in the output (FR-005)
 - [ ] T015 [P] [US1] Write page tests in `apps/web/tests/StatusPage.test.tsx` for the four states in data-model.md "Health report", including a proxy error page that isn't JSON (FR-003)
 
 ### Implementation for User Story 1
 
-- [ ] T016 [US1] Implement `apps/api/src/db/connection.ts`: pool with 2-second connection and query timeouts, a listener for pool errors, and a "database is reachable" check (R4)
-- [ ] T017 [US1] Implement `apps/api/src/db/migrate.ts`, the empty list in `apps/api/src/db/migrations.ts` and the command in `apps/api/src/cli/migrate.ts` to pass T012 (FR-004, R5)
-- [ ] T018 [US1] Implement the health route in `apps/api/src/app.ts` and the entry point `apps/api/src/server.ts` to pass T013, returning data-model.md `Health report.api` and `Health report.database`; shut down cleanly on `SIGTERM` (FR-002, FR-008)
-- [ ] T019 [P] [US1] Implement `apps/api/src/email.ts` (10-second timeouts) and `apps/api/src/cli/send-test-email.ts` to pass T014, with the output in contracts/commands.md (FR-005, R6)
+- [X] T016 [US1] Implement `apps/api/src/db/connection.ts`: pool with a 2-second connection timeout, a listener for pool errors, and a "database is reachable" check with its own 2-second limit (R4)
+- [X] T017 [US1] Implement `apps/api/src/db/migrate.ts`, the empty list in `apps/api/src/db/migrations.ts` and the command in `apps/api/src/cli/migrate.ts` to pass T012 (FR-004, R5)
+- [X] T018 [US1] Implement the health route in `apps/api/src/app.ts` and the entry point `apps/api/src/server.ts` to pass T013, returning data-model.md `Health report.api` and `Health report.database`; shut down cleanly on `SIGTERM` (FR-002, FR-008)
+- [X] T019 [P] [US1] Implement `apps/api/src/email.ts` (10-second timeouts) and `apps/api/src/cli/send-test-email.ts` to pass T014, with the output in contracts/commands.md (FR-005, R6)
 - [ ] T020 [P] [US1] Implement `apps/web/index.html`, `apps/web/src/main.tsx`, `apps/web/src/StatusPage.tsx` and `apps/web/src/styles.css` to pass T015, designed at 360 px first (FR-001, FR-003)
 - [ ] T021 [US1] Configure `apps/web/vite.config.ts` (reachable from Windows, `/api` forwarded to port 3000) and the root `dev` script, and check that API and web changes reload and Ctrl+C stops both (FR-011)
 - [ ] T022 [US1] Follow Part 1 of `specs/001-service-foundation/quickstart.md` on a fresh clone and correct it where needed: time it (SC-001), view the page at 360 px in the Windows browser, stop the database to see the unavailable message, and confirm `npm install` is refused on Node 22 (FR-006, FR-018, FR-020)
