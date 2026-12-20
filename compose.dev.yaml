@@ -1,0 +1,17 @@
+# Local development, tests and CI. Ports bind to 127.0.0.1 so that other devices on the network
+# can't reach them; WSL forwards localhost to Windows (FR-010).
+services:
+  postgres:
+    ports:
+      - '127.0.0.1:${POSTGRES_PORT:-5433}:5432'
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - '127.0.0.1:1025:1025' # SMTP
+      - '127.0.0.1:8025:8025' # web inbox and API
+    healthcheck:
+      test: ['CMD', '/mailpit', 'readyz']
+      interval: 2s
+      timeout: 3s
+      retries: 30

@@ -1,0 +1,23 @@
+# Shared by every environment (research R3). COMPOSE_FILE in .env adds compose.dev.yaml or
+# compose.prod.yaml.
+name: nutrition
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: nutrition
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # Over TCP: the temporary server used for first-time setup only listens on a socket.
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U postgres -d nutrition']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  pgdata:

@@ -48,7 +48,7 @@ output
 | II. Test-First | ⚠️ justified | Jest, TDD, CI and coverage floors are in place. Parts of User Story 3 can't be fully automated: see Complexity Tracking |
 | III. Tenant Isolation | ✅ not yet applicable | No tenant data exists. The API already connects as a restricted role, so row-level security can be added later (R4) |
 | IV. Privacy & Security | ✅ | No personal data stored; settings from the environment; errors never include setting values; health check reveals only "ok" or "unavailable" |
-| V. API-First | ✅ | [openapi.yaml](./contracts/openapi.yaml) written first; types generated from it and shared; responses tested against it |
+| V. API-First | ✅ | [openapi.yaml](../../packages/contracts/openapi.yaml) written first; types generated from it and shared; responses tested against it |
 | VI. Mobile-First | ✅ | One page, designed at 360 px |
 | VII. Simplicity | ✅ | No router, API client library, build step for the API or web framework beyond React. Each is added when a spec needs it |
 | Tech constraints | ✅ | Monorepo, Node, React, Jest, WSL, Akamai config in the repo |
@@ -71,8 +71,7 @@ specs/001-service-foundation/
 ├── research.md             # decisions and alternatives
 ├── data-model.md           # health report and settings (no tables)
 ├── contracts/
-│   ├── openapi.yaml        # moves to packages/contracts on implementation
-│   └── commands.md         # developer and operator commands
+│   └── commands.md         # developer and operator commands (the API contract is in packages/contracts)
 ├── quickstart.md           # local and server guides; linked from the README (FR-018 to FR-020)
 └── tasks.md                # created by /speckit-tasks
 ```

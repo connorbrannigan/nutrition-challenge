@@ -39,12 +39,12 @@ description: "Task list for the service foundation"
 
 **Purpose**: The local services, contract and settings that every story uses.
 
-- [ ] T005 Create `compose.yaml`: fixed project name, PostgreSQL 17, named volume, and a health check over TCP so it can't pass during first-time initialisation (R3)
-- [ ] T006 [P] Create `docker/postgres/init/01-roles.sh`, which creates `app_user` as described under "Database roles" in data-model.md (R4)
-- [ ] T007 Create `compose.dev.yaml` (Mailpit 1.27 and all local ports on `127.0.0.1`) and `.env.example` with the local defaults from data-model.md `Settings`; check that `npm run db:up`, `db:down` and `db:reset` work as contracts/commands.md says (FR-007, FR-009, FR-010)
-- [ ] T008 [P] Move `specs/001-service-foundation/contracts/openapi.yaml` to `packages/contracts/openapi.yaml`, generate `packages/contracts/src/generated.ts` with a `generate` script, export the health type from `packages/contracts/src/index.ts`, and update links to the moved file in `specs/001-service-foundation/` (FR-002)
-- [ ] T009 [P] Write failing tests in `apps/api/tests/unit/config.test.ts`: all settings present; each required one missing; an invalid URL; error messages name the setting and never contain its value (FR-008)
-- [ ] T010 Implement `apps/api/src/config.ts` to pass T009, with one loader for each program's settings: data-model.md `Settings.DATABASE_URL`, `Settings.SMTP_URL`, `Settings.EMAIL_FROM` and `Settings.DATABASE_ADMIN_URL` (FR-007, FR-008)
+- [X] T005 Create `compose.yaml`: fixed project name, PostgreSQL 17, named volume, and a health check over TCP so it can't pass during first-time initialisation (R3)
+- [X] T006 [P] Create `docker/postgres/init/01-roles.sh`, which creates `app_user` as described under "Database roles" in data-model.md (R4)
+- [X] T007 Create `compose.dev.yaml` (Mailpit 1.27 and all local ports on `127.0.0.1`) and `.env.example` with the local defaults from data-model.md `Settings`; check that `npm run db:up`, `db:down` and `db:reset` work as contracts/commands.md says (FR-007, FR-009, FR-010)
+- [X] T008 [P] Move `specs/001-service-foundation/contracts/openapi.yaml` to `packages/contracts/openapi.yaml`, generate `packages/contracts/src/generated.ts` with a `generate` script, export the health type from `packages/contracts/src/index.ts`, and update links to the moved file in `specs/001-service-foundation/` (FR-002)
+- [X] T009 [P] Write failing tests in `apps/api/tests/unit/config.test.ts`: all settings present; each required one missing; an invalid URL; error messages name the setting and never contain its value (FR-008)
+- [X] T010 Implement `apps/api/src/config.ts` to pass T009, with one loader for each program's settings: data-model.md `Settings.DATABASE_URL`, `Settings.SMTP_URL`, `Settings.EMAIL_FROM` and `Settings.DATABASE_ADMIN_URL` (FR-007, FR-008)
 
 **Checkpoint**: PostgreSQL and Mailpit start with one command, and settings are checked.
 

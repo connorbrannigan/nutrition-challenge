@@ -5,7 +5,7 @@ once the first migration exists.
 
 ## Health report (FR-002)
 
-Returned by the API, never stored. Defined in [openapi.yaml](./contracts/openapi.yaml).
+Returned by the API, never stored. Defined in [openapi.yaml](../../packages/contracts/openapi.yaml).
 
 | Field | Values | Meaning |
 |-------|--------|---------|
