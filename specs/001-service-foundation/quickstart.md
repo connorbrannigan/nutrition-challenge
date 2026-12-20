@@ -3,8 +3,8 @@
 How to run Nutrition Challenge [on your machine](#part-1-run-it-locally) and
 [on an Akamai (Linode) server](#part-2-set-it-up-on-a-server).
 
-> **Draft**: written during planning. The commands work once this feature is implemented, and each
-> part must be followed from start to finish before its user story is done.
+> **Status**: Part 1 works, and was followed on a fresh clone on 2026-12-20. `npm run test:stack` and
+> Part 2 are drafts until User Story 3 is built.
 
 ## Part 1: Run it locally
 
@@ -57,7 +57,7 @@ With `npm run db:up` running:
 npm run lint
 npm run typecheck
 npm run test:coverage     # fails if coverage is below the floor
-npm run test:stack        # builds and tests the production setup; slower
+npm run test:stack        # builds and tests the production setup; slower (not built yet)
 ```
 
 The tests create and remove their own databases. Your local data is not touched.

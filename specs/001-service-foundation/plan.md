@@ -113,6 +113,7 @@ apps/api/
 │   │   ├── migrate.ts      # applies migrations (FR-004)
 │   │   └── migrations.ts   # ordered list; empty in this feature (R5)
 │   └── cli/
+│       ├── run.ts          # shared: prints the result or the reason, sets the exit code
 │       ├── migrate.ts
 │       └── send-test-email.ts
 └── tests/                  # unit and integration
@@ -122,6 +123,7 @@ apps/web/
 ├── src/
 │   ├── main.tsx
 │   ├── StatusPage.tsx      # FR-003
+│   ├── health.ts           # asks the API for the health report
 │   └── styles.css
 └── tests/
 ```

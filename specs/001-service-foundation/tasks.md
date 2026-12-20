@@ -72,8 +72,8 @@ test email appears in Mailpit.
 - [X] T018 [US1] Implement the health route in `apps/api/src/app.ts` and the entry point `apps/api/src/server.ts` to pass T013, returning data-model.md `Health report.api` and `Health report.database`; shut down cleanly on `SIGTERM` (FR-002, FR-008)
 - [X] T019 [P] [US1] Implement `apps/api/src/email.ts` (10-second timeouts) and `apps/api/src/cli/send-test-email.ts` to pass T014, with the output in contracts/commands.md (FR-005, R6)
 - [X] T020 [P] [US1] Implement `apps/web/index.html`, `apps/web/src/main.tsx`, `apps/web/src/StatusPage.tsx` and `apps/web/src/styles.css` to pass T015, designed at 360 px first (FR-001, FR-003)
-- [ ] T021 [US1] Configure `apps/web/vite.config.ts` (reachable from Windows, `/api` forwarded to port 3000) and the root `dev` script, and check that API and web changes reload and Ctrl+C stops both (FR-011)
-- [ ] T022 [US1] Follow Part 1 of `specs/001-service-foundation/quickstart.md` on a fresh clone and correct it where needed: time it (SC-001), view the page at 360 px in the Windows browser, stop the database to see the unavailable message, and confirm `npm install` is refused on Node 22 (FR-006, FR-018, FR-020)
+- [X] T021 [US1] Configure `apps/web/vite.config.ts` (reachable from Windows, `/api` forwarded to port 3000) and the root `dev` script, and check that API and web changes reload and Ctrl+C stops both (FR-011)
+- [X] T022 [US1] Follow Part 1 of `specs/001-service-foundation/quickstart.md` on a fresh clone and correct it where needed: time it (SC-001), view the page at 360 px in the Windows browser, stop the database to see the unavailable message, and confirm `npm install` is refused on Node 22 (FR-006, FR-018, FR-020)
 
 **Checkpoint**: The service runs locally end to end. This is the MVP.
 
