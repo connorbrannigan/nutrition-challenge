@@ -25,7 +25,7 @@ Contract: openapi-typescript
 **Testing**: Jest 30 with `@swc/jest`; Fastify `inject()` against real PostgreSQL; real Mailpit;
 React Testing Library with jsdom; a smoke test of the production stack
 
-**Target Platform**: WSL 2 for development; one Linode (Ubuntu 24.04) with Docker Compose; phone
+**Target Platform**: WSL 2 for development; one Linode (Debian 13) with Docker Compose; phone
 browsers first
 
 **Project Type**: Web application (API + single-page app) in an npm-workspaces monorepo

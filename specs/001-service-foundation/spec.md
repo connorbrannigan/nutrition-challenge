@@ -38,7 +38,7 @@ PostgreSQL, `psql` and global npm packages do **not** need to be installed on th
 
 | Dependency | Version | Used for |
 |------------|---------|----------|
-| Akamai (Linode) instance | 2 GB shared CPU, Ubuntu 24.04 LTS | Runs the whole service |
+| Akamai (Linode) instance | 2 GB shared CPU, Debian 13 | Runs the whole service |
 | Docker Engine with Compose | Compose v2 or later | Runs every part of the service |
 | PostgreSQL (container) | 17 | Database, stored on a persistent volume |
 | Domain name | — | Public address; needed for HTTPS |
