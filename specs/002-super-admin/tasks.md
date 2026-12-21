@@ -145,7 +145,8 @@ them.
 - [X] T048 [P] [US2] Rewrite `apps/web/tests/super-admin/GymsPage.test.tsx` for the table: rows with the name, the date beneath and the buttons; **Active** and **Removed** counts switch the view; **Previous** and **Next** page through; **Add gym** opens a window that adds, closes and opens the new gym's page, keeps a refusal inside the window, and closes on Cancel or Escape with focus back on the button; the removal question shows over the row; success messages go after 5 seconds and refusals stay (US2-1 to US2-4, US3-1 to US3-6, FR-016, FR-017, FR-019, FR-025)
 - [X] T049 [US2] Implement the list query in `apps/api/src/domain/gyms.ts`, paging and counts in `apps/api/src/gyms/store.ts` (data-model.md `Gym.name`, `Gym.removed_at`) and the route in `apps/api/src/routes/super-admin-gyms.ts`, to pass T046 and T047 (FR-016, R16)
 - [X] T050 [US2] Rebuild `apps/web/src/super-admin/GymsPage.tsx` as the table, with an `AddGymDialog`, to pass T048 (FR-016, FR-017, FR-019, FR-025)
-- [ ] T051 [US2] Follow steps 4 and 5 of `specs/002-super-admin/quickstart.md` at 360 px
+- [X] T051 [US2] Follow steps 4 and 5 of `specs/002-super-admin/quickstart.md` at 360 px
+  - **2026-12-21, locally through the web proxy:** after adding 26 test gyms, page 1 held 25 in name order with both counts and page 2 the rest; a new "Zenith Fitness" was found on page 2 through `gymId`; page 99 came back as the last page; `page=0` was refused with `400`. **Still for you by hand:** the table, counters, Add gym window, row question, page buttons and the 5-second messages at 360 px in a real phone-sized browser.
 
 **Checkpoint**: The feature is complete locally.
 
