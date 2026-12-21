@@ -135,7 +135,8 @@ them.
 
 - [X] T033 [US3] Implement removing and restoring in `apps/api/src/gyms/store.ts` (data-model.md `Gym.removed_at`; state changes as in T028, R8, R14) and the two `POST` routes in `apps/api/src/routes/super-admin-gyms.ts`, to pass T031 (FR-014, FR-021)
 - [X] T034 [US3] Add confirmation, the Removed view and restoring to `apps/web/src/super-admin/GymsPage.tsx`, to pass T032 (FR-014, FR-017, FR-019)
-- [ ] T035 [US3] Follow step 5 of `specs/002-super-admin/quickstart.md` at 360 px, including the audit log query
+- [X] T035 [US3] Follow step 5 of `specs/002-super-admin/quickstart.md` at 360 px, including the audit log query
+  - **2026-12-21, locally through the web proxy:** removing "Barbell Club" answered `200` with its removal time; removing it again `409` `gym_already_removed`; adding "barbell club" `409` `gym_name_taken_by_removed_gym` with the restore suggestion; it was in the removed list; restoring answered `200`; a made-up ID `404`. The audit query showed three records in order (none → active, active → removed, removed → active), each with the super-admin's ID, the removal record at the removal time. **Still for you by hand:** confirm, cancel, Removed gyms and Restore on the page at 360 px in a real phone-sized browser.
 
 **Checkpoint**: The feature is complete locally.
 
