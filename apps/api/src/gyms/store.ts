@@ -1,7 +1,8 @@
-import type { Gym } from '@nc/contracts';
+import type { Gym, GymList } from '@nc/contracts';
 import { sql } from 'kysely';
 
 import type { Database, GymState } from '../db/connection.ts';
+import type { GymListQuery } from '../domain/gyms.ts';
 
 // Gyms and their state changes (data-model.md Gym, GymStateChange; research.md R8, R14).
 
@@ -93,14 +94,55 @@ export async function changeGymState(
   return exists ? 'unchanged' : 'not_found';
 }
 
-/** Active or removed gyms, by name ignoring case (FR-016). */
-export async function listGyms(db: Database, status: GymState): Promise<Gym[]> {
+export const PAGE_SIZE = 25;
+
+const withStatus = (status: GymState) => (status === 'active' ? 'is' : 'is not');
+
+/** The page holding a gym, if it has this status (R16). */
+async function pageOf(db: Database, status: GymState, gymId: string): Promise<number | undefined> {
+  const gym = await db
+    .selectFrom('gyms')
+    .select('name')
+    .where('id', '=', gymId)
+    .where('removed_at', withStatus(status), null)
+    .executeTakeFirst();
+  if (!gym) return undefined;
+  // Gyms before it in the table's order: lower(name), then name, then ID.
+  const { before } = await db
+    .selectFrom('gyms')
+    .select((eb) => eb.fn.countAll<string>().as('before'))
+    .where('removed_at', withStatus(status), null)
+    .where(
+      sql<boolean>`(lower(name), name, id) < (lower(${gym.name}), ${gym.name}, ${gymId}::uuid)`,
+    )
+    .executeTakeFirstOrThrow();
+  return Math.floor(Number(before) / PAGE_SIZE) + 1;
+}
+
+/** One page of active or removed gyms by name, with both counts for the header (FR-016). */
+export async function listGyms(db: Database, query: GymListQuery): Promise<GymList> {
+  const { active, removed } = await db
+    .selectFrom('gyms')
+    .select([
+      sql<string>`count(*) filter (where removed_at is null)`.as('active'),
+      sql<string>`count(*) filter (where removed_at is not null)`.as('removed'),
+    ])
+    .executeTakeFirstOrThrow();
+  const counts = { active: Number(active), removed: Number(removed) };
+
+  const wanted = (query.gymId && (await pageOf(db, query.status, query.gymId))) || query.page;
+  const lastPage = Math.max(1, Math.ceil(counts[query.status] / PAGE_SIZE));
+  const page = Math.min(wanted, lastPage);
+
   const rows = await db
     .selectFrom('gyms')
     .select(columns)
-    .where('removed_at', status === 'active' ? 'is' : 'is not', null)
+    .where('removed_at', withStatus(query.status), null)
     .orderBy(sql`lower(name)`)
     .orderBy('name')
+    .orderBy('id')
+    .limit(PAGE_SIZE)
+    .offset((page - 1) * PAGE_SIZE)
     .execute();
-  return rows.map(toGym);
+  return { gyms: rows.map(toGym), page, pageSize: PAGE_SIZE, counts };
 }

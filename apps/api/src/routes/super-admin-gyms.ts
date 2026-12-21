@@ -4,7 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import type { Database } from '../db/connection.ts';
 import { DomainError } from '../domain/errors.ts';
 import type { GymState } from '../db/connection.ts';
-import { gymNotFound, parseGymId, parseGymStatus, parseNewGym } from '../domain/gyms.ts';
+import { gymNotFound, parseGymId, parseGymListQuery, parseNewGym } from '../domain/gyms.ts';
 import { addGym, changeGymState, listGyms } from '../gyms/store.ts';
 import { requireSuperAdmin } from './super-admin-session.ts';
 
@@ -20,8 +20,7 @@ export function superAdminGymRoutes(app: FastifyInstance, db: Database): void {
 
   app.get(url, async (request): Promise<GymList> => {
     await requireSuperAdmin(db, request);
-    const status = parseGymStatus((request.query as { status?: unknown }).status);
-    return { gyms: await listGyms(db, status) };
+    return listGyms(db, parseGymListQuery(request.query));
   });
 
   app.post(url, async (request, reply): Promise<Gym> => {

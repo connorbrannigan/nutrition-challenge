@@ -1,23 +1,25 @@
-import type { Gym } from '@nc/contracts';
-import { type FormEvent, useCallback, useEffect, useId, useState } from 'react';
+import type { Gym, GymList } from '@nc/contracts';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 
-import { api, type Failure } from '../api.ts';
+import { api, type Failure, type GymQuery } from '../api.ts';
 import { Button } from '../components/Button.tsx';
-import { Field } from '../components/Field.tsx';
 import { Notice } from '../components/Notice.tsx';
+import { AddGymDialog } from './AddGymDialog.tsx';
 
-type Gyms = { active: Gym[]; removed: Gym[] };
+type Status = GymQuery['status'];
 type Listing =
-  { kind: 'loading' } | { kind: 'failed'; failure: Failure } | ({ kind: 'ready' } & Gyms);
-type Outcome = { ok: true; message: string } | { ok: false; failure: Failure } | undefined;
+  | { kind: 'loading' }
+  | { kind: 'failed'; failure: Failure }
+  | { kind: 'ready'; list: GymList; status: Status };
+type Message = { tone: 'info' | 'error'; text: string } | undefined;
 
-const byName = (a: Gym, b: Gym) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+const SUCCESS_MS = 5000; // FR-025
 
 const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' });
 
-/** Removing asks first, naming the gym (FR-017). */
-function RemoveConfirmation({
+/** The question shown over the gym's row before removing it (FR-017). */
+function RemoveQuestion({
   gym,
   onConfirm,
   onCancel,
@@ -28,11 +30,8 @@ function RemoveConfirmation({
 }) {
   const questionId = useId();
   return (
-    <div role="group" aria-labelledby={questionId} className="confirm">
+    <div role="group" aria-labelledby={questionId} className="row-overlay">
       <p id={questionId}>Remove {gym.name}?</p>
-      <p className="field-hint">
-        It leaves the gym list. Nothing in it is deleted, and you can restore it.
-      </p>
       <div className="actions">
         <Button autoFocus onClick={onConfirm}>
           Yes, remove
@@ -45,179 +44,203 @@ function RemoveConfirmation({
   );
 }
 
-function ActiveGym({ gym, onRemove }: { gym: Gym; onRemove: () => void }) {
-  const [confirming, setConfirming] = useState(false);
+function GymRow({ gym, onChange }: { gym: Gym; onChange: () => void }) {
+  const [asking, setAsking] = useState(false);
+  const isRemoved = gym.removedAt !== null;
+  const date = gym.removedAt ?? gym.createdAt;
   return (
-    <li className="gym">
-      <span className="gym-name">{gym.name}</span>
-      <span className="gym-date">
-        Added <time dateTime={gym.createdAt}>{formatDate(gym.createdAt)}</time>
-      </span>
-      {confirming ? (
-        <RemoveConfirmation gym={gym} onConfirm={onRemove} onCancel={() => setConfirming(false)} />
-      ) : (
-        <Button
-          variant="secondary"
-          aria-label={`Remove ${gym.name}`}
-          onClick={() => setConfirming(true)}
-        >
-          Remove
-        </Button>
+    <tr>
+      {/* While asking, one cell spans the row, so the question covers all of it. */}
+      <td className="gym-cell" colSpan={asking ? 2 : undefined}>
+        <span className="gym-name">{gym.name}</span>
+        <span className="gym-date">
+          {isRemoved ? 'Removed' : 'Added'} <time dateTime={date}>{formatDate(date)}</time>
+        </span>
+        {asking && (
+          <RemoveQuestion
+            gym={gym}
+            onConfirm={() => {
+              setAsking(false);
+              onChange();
+            }}
+            onCancel={() => setAsking(false)}
+          />
+        )}
+      </td>
+      {!asking && (
+        <td className="gym-actions">
+          {isRemoved ? (
+            <Button variant="secondary" aria-label={`Restore ${gym.name}`} onClick={onChange}>
+              Restore
+            </Button>
+          ) : (
+            <Button
+              variant="secondary"
+              aria-label={`Remove ${gym.name}`}
+              onClick={() => setAsking(true)}
+            >
+              Remove
+            </Button>
+          )}
+        </td>
       )}
-    </li>
+    </tr>
   );
 }
 
-function RemovedGym({ gym, onRestore }: { gym: Gym; onRestore: () => void }) {
+function Pages({
+  list,
+  status,
+  onPage,
+}: {
+  list: GymList;
+  status: Status;
+  onPage: (page: number) => void;
+}) {
+  const pages = Math.max(1, Math.ceil(list.counts[status] / list.pageSize));
+  if (pages === 1) return null;
   return (
-    <li className="gym">
-      <span className="gym-name">{gym.name}</span>
-      <span className="gym-date">
-        Removed <time dateTime={gym.removedAt ?? ''}>{formatDate(gym.removedAt ?? '')}</time>
+    <nav aria-label="Pages" className="pages">
+      <Button
+        variant="secondary"
+        aria-label="Previous page"
+        disabled={list.page === 1}
+        onClick={() => onPage(list.page - 1)}
+      >
+        Previous
+      </Button>
+      <span>
+        Page {list.page} of {pages}
       </span>
-      <Button variant="secondary" aria-label={`Restore ${gym.name}`} onClick={onRestore}>
-        Restore
+      <Button
+        variant="secondary"
+        aria-label="Next page"
+        disabled={list.page >= pages}
+        onClick={() => onPage(list.page + 1)}
+      >
+        Next
       </Button>
-    </li>
+    </nav>
   );
 }
 
-function AddGymForm({ onAdded }: { onAdded: (gym: Gym) => void }) {
-  const headingId = useId();
-  const [name, setName] = useState('');
-  const [outcome, setOutcome] = useState<Outcome>();
-  const [busy, setBusy] = useState(false);
-  const failure = outcome?.ok === false ? outcome.failure : undefined;
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    setBusy(true);
-    const result = await api.addGym({ name });
-    setBusy(false);
-    if (result.ok) {
-      setName('');
-      setOutcome({ ok: true, message: `${result.body.name} added.` });
-      onAdded(result.body);
-    } else {
-      setOutcome({ ok: false, failure: result.error });
-    }
-  }
-
-  return (
-    <form aria-labelledby={headingId} onSubmit={submit} noValidate>
-      <h2 id={headingId}>Add a gym</h2>
-      {outcome?.ok && <Notice tone="info">{outcome.message}</Notice>}
-      {failure && <Notice tone="error">{failure.message}</Notice>}
-      <Field label="Gym name" value={name} onChange={setName} error={failure?.fields?.name} />
-      <Button type="submit" disabled={busy}>
-        Add gym
-      </Button>
-    </form>
-  );
-}
-
-/** Active gyms by name, adding one, and removing and restoring (FR-014 to FR-017). */
+/** One table of gyms, active or removed, 25 a page, with adding, removing and restoring (FR-014 to FR-017). */
 export function GymsPage() {
-  const activeId = useId();
-  const removedId = useId();
+  const headingId = useId();
+  const addButton = useRef<HTMLButtonElement>(null);
+  const [query, setQuery] = useState<GymQuery>({ status: 'active', page: 1 });
   const [listing, setListing] = useState<Listing>({ kind: 'loading' });
-  const [outcome, setOutcome] = useState<Outcome>();
+  const [message, setMessage] = useState<Message>();
+  const [adding, setAdding] = useState(false);
 
-  const load = useCallback(async () => {
-    const [active, removed] = await Promise.all([api.listGyms('active'), api.listGyms('removed')]);
-    if (!active.ok) setListing({ kind: 'failed', failure: active.error });
-    else if (!removed.ok) setListing({ kind: 'failed', failure: removed.error });
-    else setListing({ kind: 'ready', active: active.body.gyms, removed: removed.body.gyms });
+  const load = useCallback(async (next: GymQuery) => {
+    setQuery(next);
+    const result = await api.listGyms(next);
+    setListing(
+      result.ok
+        ? { kind: 'ready', list: result.body, status: next.status }
+        : { kind: 'failed', failure: result.error },
+    );
   }, []);
 
   useEffect(() => {
-    void load();
+    void load({ status: 'active', page: 1 });
   }, [load]);
 
-  const update = (change: (gyms: Gyms) => Gyms) =>
-    setListing((current) => {
-      if (current.kind !== 'ready') return current;
-      const next = change(current);
-      return {
-        kind: 'ready',
-        active: next.active.sort(byName),
-        removed: next.removed.sort(byName),
-      };
-    });
+  // Successes go after 5 seconds; refusals stay until the next action (FR-025).
+  useEffect(() => {
+    if (message?.tone !== 'info') return;
+    const timer = setTimeout(() => setMessage(undefined), SUCCESS_MS);
+    return () => clearTimeout(timer);
+  }, [message]);
 
-  async function changeState(gym: Gym, action: 'remove' | 'restore') {
-    const result = await (action === 'remove' ? api.removeGym(gym.id) : api.restoreGym(gym.id));
-    if (!result.ok) {
-      // Someone else may have changed it first: show what's true now (US3-5).
-      setOutcome({ ok: false, failure: result.error });
-      await load();
-      return;
-    }
-    const changed = result.body;
-    const others = (gyms: Gym[]) => gyms.filter((each) => each.id !== changed.id);
-    update(({ active, removed }) =>
-      action === 'remove'
-        ? { active: others(active), removed: [...others(removed), changed] }
-        : { active: [...others(active), changed], removed: others(removed) },
+  // What's on screen, which can lag behind a query still loading.
+  const shown = listing.kind === 'ready' ? listing : undefined;
+  const page = shown?.list.page ?? query.page;
+
+  async function changeState(gym: Gym) {
+    const removing = gym.removedAt === null;
+    const result = await (removing ? api.removeGym(gym.id) : api.restoreGym(gym.id));
+    setMessage(
+      result.ok
+        ? { tone: 'info', text: `${gym.name} ${removing ? 'removed' : 'restored'}.` }
+        : { tone: 'error', text: result.error.message },
     );
-    setOutcome({
-      ok: true,
-      message: `${changed.name} ${action === 'remove' ? 'removed' : 'restored'}.`,
-    });
+    // Refused or not, show what's true now (US3-5). A page past the end comes back as the last.
+    await load({ status: shown?.status ?? query.status, page });
   }
 
-  if (listing.kind === 'loading') return <p>Loading gyms…</p>;
-  if (listing.kind === 'failed') {
-    return (
-      <>
-        <Notice tone="error">{listing.failure.message}</Notice>
-        <Button
-          onClick={() => {
-            setListing({ kind: 'loading' });
-            void load();
-          }}
-        >
-          Try again
-        </Button>
-      </>
-    );
+  function closeDialog() {
+    setAdding(false);
+    addButton.current?.focus();
   }
 
   return (
-    <>
-      <section aria-labelledby={activeId}>
-        <h2 id={activeId}>Gyms</h2>
-        {outcome?.ok && <Notice tone="info">{outcome.message}</Notice>}
-        {outcome?.ok === false && <Notice tone="error">{outcome.failure.message}</Notice>}
-        {listing.active.length === 0 ? (
-          <p>No gyms yet. Add the first one below.</p>
-        ) : (
-          <ul className="gyms" aria-labelledby={activeId}>
-            {listing.active.map((gym) => (
-              <ActiveGym key={gym.id} gym={gym} onRemove={() => void changeState(gym, 'remove')} />
+    <section aria-labelledby={headingId}>
+      <div className="table-bar">
+        <h2 id={headingId}>Gyms</h2>
+        <Button ref={addButton} onClick={() => setAdding(true)}>
+          Add gym
+        </Button>
+      </div>
+      {message && <Notice tone={message.tone}>{message.text}</Notice>}
+
+      {listing.kind === 'loading' && <p>Loading gyms…</p>}
+      {listing.kind === 'failed' && (
+        <>
+          <Notice tone="error">{listing.failure.message}</Notice>
+          <Button onClick={() => void load(query)}>Try again</Button>
+        </>
+      )}
+      {shown && (
+        <div className="gym-table">
+          <div className="gym-table-head" role="group" aria-label="Show">
+            {(['active', 'removed'] as const).map((status) => (
+              <button
+                key={status}
+                type="button"
+                className="view"
+                aria-pressed={shown.status === status}
+                onClick={() => void load({ status, page: 1 })}
+              >
+                {status === 'active' ? 'Active' : 'Removed'}{' '}
+                <span className="count">{shown.list.counts[status]}</span>
+              </button>
             ))}
-          </ul>
-        )}
-      </section>
-      <AddGymForm
-        onAdded={(gym) => update(({ active, removed }) => ({ active: [...active, gym], removed }))}
-      />
-      <section aria-labelledby={removedId}>
-        <h2 id={removedId}>Removed gyms</h2>
-        {listing.removed.length === 0 ? (
-          <p>No removed gyms.</p>
-        ) : (
-          <ul className="gyms" aria-labelledby={removedId}>
-            {listing.removed.map((gym) => (
-              <RemovedGym
-                key={gym.id}
-                gym={gym}
-                onRestore={() => void changeState(gym, 'restore')}
-              />
-            ))}
-          </ul>
-        )}
-      </section>
-    </>
+          </div>
+          {shown.list.gyms.length === 0 ? (
+            <p className="gym-table-empty">
+              {shown.status === 'active'
+                ? 'No active gyms. Add the first one with Add gym.'
+                : 'No removed gyms.'}
+            </p>
+          ) : (
+            <table aria-label={shown.status === 'active' ? 'Active gyms' : 'Removed gyms'}>
+              <tbody>
+                {shown.list.gyms.map((gym) => (
+                  <GymRow key={gym.id} gym={gym} onChange={() => void changeState(gym)} />
+                ))}
+              </tbody>
+            </table>
+          )}
+          <Pages
+            list={shown.list}
+            status={shown.status}
+            onPage={(next) => void load({ status: shown.status, page: next })}
+          />
+        </div>
+      )}
+
+      {adding && (
+        <AddGymDialog
+          onClose={closeDialog}
+          onAdded={(gym) => {
+            closeDialog();
+            setMessage({ tone: 'info', text: `${gym.name} added.` });
+            void load({ status: 'active', page: 1, gymId: gym.id });
+          }}
+        />
+      )}
+    </section>
   );
 }
