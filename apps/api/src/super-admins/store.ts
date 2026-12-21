@@ -78,3 +78,40 @@ export function removeSuperAdmin(
     return 'removed';
   });
 }
+
+/** Saves a super-admin's own details (FR-023). */
+export async function updateProfile(
+  db: Database,
+  id: string,
+  profile: { firstName: string; lastName: string; email: string },
+): Promise<SuperAdmin | 'email_taken'> {
+  try {
+    const updated = await db
+      .updateTable('super_admins')
+      .set({ first_name: profile.firstName, last_name: profile.lastName, email: profile.email })
+      .where('id', '=', id)
+      .returning(columns)
+      .executeTakeFirstOrThrow();
+    return updated;
+  } catch (err) {
+    if ((err as { code?: string }).code === UNIQUE_VIOLATION) return 'email_taken';
+    throw err;
+  }
+}
+
+export async function findPasswordHash(db: Database, id: string): Promise<string | undefined> {
+  const row = await db
+    .selectFrom('super_admins')
+    .select('password_hash')
+    .where('id', '=', id)
+    .executeTakeFirst();
+  return row?.password_hash;
+}
+
+export async function setPasswordById(db: Database, id: string, passwordHash: string) {
+  await db
+    .updateTable('super_admins')
+    .set({ password_hash: passwordHash })
+    .where('id', '=', id)
+    .execute();
+}

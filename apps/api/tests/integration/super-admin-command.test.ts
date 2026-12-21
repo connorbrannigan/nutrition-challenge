@@ -41,7 +41,7 @@ describe('the super-admin command (FR-004 to FR-007, FR-013)', () => {
 
     it('refuses an email already used, in any letter case, and keeps the account (US1-7)', async () => {
       const { email } = await addSuperAdmin(db);
-      const result = await create(email.toUpperCase(), 'another password here\n');
+      const result = await create(email.toUpperCase(), 'Another-Pass-123\n');
       expect(result.code).toBe(1);
       expect(result.output).toContain('A super-admin with that email already exists.');
       expect((await signIn(app, email)).statusCode).toBe(200);
@@ -60,9 +60,9 @@ describe('the super-admin command (FR-004 to FR-007, FR-013)', () => {
     });
 
     it('never prints the password', async () => {
-      const result = await create('hidden@example.com', 'a very secret phrase\n');
+      const result = await create('hidden@example.com', 'Very-Secret-Phrase-9\n');
       expect(result.code).toBe(0);
-      expect(result.output).not.toContain('secret phrase');
+      expect(result.output).not.toContain('Secret-Phrase');
     });
   });
 
@@ -71,7 +71,7 @@ describe('the super-admin command (FR-004 to FR-007, FR-013)', () => {
       const { email } = await addSuperAdmin(db);
       const cookie = await sessionCookie(app, email);
 
-      const result = await command(['reset-password', '--email', email], 'a brand new password\n');
+      const result = await command(['reset-password', '--email', email], 'Brand-New-Pass-7\n');
 
       expect(result).toEqual({
         code: 0,
@@ -79,7 +79,7 @@ describe('the super-admin command (FR-004 to FR-007, FR-013)', () => {
       });
       expect(await isSignedIn(cookie)).toBe(false);
       expect((await signIn(app, email)).statusCode).toBe(401);
-      expect((await signIn(app, email, 'a brand new password')).statusCode).toBe(200);
+      expect((await signIn(app, email, 'Brand-New-Pass-7')).statusCode).toBe(200);
     });
 
     it('refuses an unknown email', async () => {

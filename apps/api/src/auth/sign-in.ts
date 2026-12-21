@@ -1,15 +1,13 @@
 import type { Database } from '../db/connection.ts';
 import type { SignInDetails } from '../domain/accounts.ts';
 import { DomainError } from '../domain/errors.ts';
-import { retryAfterSeconds } from '../domain/throttle.ts';
 import { findForSignIn, type SuperAdmin } from '../super-admins/store.ts';
 import { hashPassword, verifyPassword } from './passwords.ts';
 import { deleteExpiredSessions, startSession } from './sessions.ts';
 import {
+  assertNotThrottled,
   clearEmailFailures,
-  deleteOldFailures,
   keysFor,
-  recentFailures,
   recordFailure,
 } from './throttle-store.ts';
 
@@ -28,16 +26,7 @@ export async function signIn(
   now = new Date(),
 ): Promise<{ superAdmin: SuperAdmin; token: string }> {
   const keys = keysFor(email, source);
-  await deleteOldFailures(db, now);
-  const wait = retryAfterSeconds(await recentFailures(db, keys, now), now);
-  if (wait !== null) {
-    const minutes = Math.ceil(wait / 60);
-    throw new DomainError(
-      'too_many_attempts',
-      `Too many failed attempts. Try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`,
-      { retryAfterSeconds: wait },
-    );
-  }
+  await assertNotThrottled(db, keys, now);
 
   const account = await findForSignIn(db, email);
   const matches = await verifyPassword(password, account?.passwordHash ?? (await dummy()));

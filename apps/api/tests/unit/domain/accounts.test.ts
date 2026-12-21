@@ -3,6 +3,8 @@ import {
   parseEmail,
   parseNewSuperAdmin,
   parsePassword,
+  parsePasswordChange,
+  parseProfile,
   parseSignIn,
 } from '../../../src/domain/accounts.ts';
 import { DomainError } from '../../../src/domain/errors.ts';
@@ -11,7 +13,7 @@ const valid = {
   firstName: 'Ada',
   lastName: 'Lovelace',
   email: 'ada@example.com',
-  password: 'correct horse battery',
+  password: 'Correct-Horse-42',
 };
 
 /** The field messages of the DomainError that work() throws. */
@@ -62,11 +64,58 @@ describe('super-admin account rules (FR-001, FR-002, FR-005)', () => {
     expect(fieldErrors(() => parseNewSuperAdmin({ ...valid, email }))).toHaveProperty('email');
   });
 
-  it('accepts passwords of 12 to 128 characters only', () => {
-    expect(() => parseNewSuperAdmin({ ...valid, password: 'x'.repeat(12) })).not.toThrow();
-    expect(() => parseNewSuperAdmin({ ...valid, password: 'x'.repeat(128) })).not.toThrow();
-    expect(fieldErrors(() => parsePassword('x'.repeat(11)))).toHaveProperty('password');
-    expect(fieldErrors(() => parsePassword('x'.repeat(129)))).toHaveProperty('password');
+  describe('password rules (FR-005)', () => {
+    const accepts = (password: string) => expect(parsePassword(password)).toBe(password);
+    const refuses = (password: string) =>
+      expect(fieldErrors(() => parsePassword(password))).toHaveProperty('password');
+
+    it('accepts 12 to 128 characters with an uppercase letter, a lowercase letter and a number', () => {
+      accepts('Abcdefghij12');
+      accepts(`Ab1${'x'.repeat(125)}`);
+      refuses('Abcdefghi12');
+      refuses(`Ab1${'x'.repeat(126)}`);
+    });
+
+    it.each([
+      ['no uppercase letter', 'correct-horse-42'],
+      ['no lowercase letter', 'CORRECT-HORSE-42'],
+      ['no number', 'Correct-Horse-Battery'],
+    ])('refuses a password with %s', (_case, password) => refuses(password));
+
+    it('allows hyphens but does not need them', () => {
+      accepts('Correct-Horse-42');
+      accepts('CorrectHorse42');
+    });
+
+    it.each([...'!@#$%^&*_+=.?,:;~'])('allows the symbol %s', (symbol) => {
+      accepts(`CorrectHorse42${symbol}`);
+    });
+
+    it.each([
+      ['a space', 'Correct Horse 42'],
+      ['a double quote', 'Correct"Horse42'],
+      ['a single quote', "Correct'Horse42"],
+      ['a backquote', 'Correct`Horse42'],
+      ['a backslash', 'Correct\\Horse42'],
+      ['<', 'Correct<Horse42'],
+      ['>', 'Correct>Horse42'],
+      ['a slash', 'Correct/Horse42'],
+      ['brackets', 'Correct(Horse)42'],
+      ['an accented letter', 'Corréct-Horse-42'],
+      ['a non-Latin letter', 'Correct-Лошадь-42'],
+      ['a tab', 'Correct\tHorse42'],
+      ['an emoji', 'Correct-Horse-42😀'],
+    ])('refuses a password with %s', (_case, password) => refuses(password));
+
+    it('explains the whole rule in its message', () => {
+      try {
+        parsePassword('short');
+      } catch (err) {
+        expect((err as DomainError).details.fields?.password).toMatch(
+          /12 to 128.*uppercase.*lowercase.*number.*- ! @ # \$ % \^ & \* _ \+ = \. \? , : ; ~/s,
+        );
+      }
+    });
   });
 
   it('reports every broken rule at once, without repeating the input', () => {
@@ -80,6 +129,41 @@ describe('super-admin account rules (FR-001, FR-002, FR-005)', () => {
     expect(parseEmail(' Ada@Example.com')).toBe('ada@example.com');
     expect(fieldErrors(() => parseEmail(undefined))).toHaveProperty('email');
     expect(normalizeEmail(' A@B.co ')).toBe('a@b.co');
+  });
+
+  describe('own details (FR-023)', () => {
+    it('cleans them like a new account', () => {
+      expect(
+        parseProfile({ firstName: ' Ada ', lastName: 'Lovelace', email: ' ADA@example.com' }),
+      ).toEqual({ firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.com' });
+    });
+
+    it('reports every broken rule, and ignores anything extra', () => {
+      expect(Object.keys(fieldErrors(() => parseProfile({ email: 'nope' }))).sort()).toEqual([
+        'email',
+        'firstName',
+        'lastName',
+      ]);
+      expect(
+        parseProfile({ firstName: 'Ada', lastName: 'L', email: 'a@b.co', password: 'x' }),
+      ).toEqual({ firstName: 'Ada', lastName: 'L', email: 'a@b.co' });
+      expect(() => parseProfile(null)).toThrow(DomainError);
+    });
+  });
+
+  describe('password change (FR-024)', () => {
+    it('needs the current password as typed and a new one that meets the rules', () => {
+      expect(
+        parsePasswordChange({ currentPassword: 'old one', newPassword: 'Correct-Horse-42' }),
+      ).toEqual({ currentPassword: 'old one', newPassword: 'Correct-Horse-42' });
+    });
+
+    it('reports a missing current password and a weak new one together', () => {
+      expect(
+        Object.keys(fieldErrors(() => parsePasswordChange({ newPassword: 'weak' }))).sort(),
+      ).toEqual(['currentPassword', 'newPassword']);
+      expect(() => parsePasswordChange(undefined)).toThrow(DomainError);
+    });
   });
 
   describe('sign-in body', () => {

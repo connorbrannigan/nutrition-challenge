@@ -5,6 +5,7 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 
 import { type Database, isReachable } from './db/connection.ts';
 import { handleError } from './routes/errors.ts';
+import { superAdminAccountRoutes } from './routes/super-admin-account.ts';
 import { superAdminSessionRoutes } from './routes/super-admin-session.ts';
 
 export interface AppDeps {
@@ -36,6 +37,7 @@ export function buildApp({ db, logger = false, logStream }: AppDeps): FastifyIns
   });
 
   superAdminSessionRoutes(app, db);
+  superAdminAccountRoutes(app, db);
 
   return app;
 }

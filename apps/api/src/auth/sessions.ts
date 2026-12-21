@@ -46,6 +46,19 @@ export async function endSession(db: Database, token: string): Promise<void> {
   await db.deleteFrom('super_admin_sessions').where('token_hash', '=', hashOf(token)).execute();
 }
 
+/** Ends every session of this super-admin except the one making the request (FR-024). */
+export async function endOtherSessions(
+  db: Database,
+  superAdminId: string,
+  keepToken: string,
+): Promise<void> {
+  await db
+    .deleteFrom('super_admin_sessions')
+    .where('super_admin_id', '=', superAdminId)
+    .where('token_hash', '!=', hashOf(keepToken))
+    .execute();
+}
+
 export async function deleteExpiredSessions(db: Database, now: Date): Promise<void> {
   await db.deleteFrom('super_admin_sessions').where('expires_at', '<=', now).execute();
 }

@@ -7,6 +7,7 @@ const statuses: Record<ErrorCode, number> = {
   sign_in_failed: 401,
   not_signed_in: 401,
   gym_not_found: 404,
+  email_taken: 409,
   gym_name_taken: 409,
   gym_name_taken_by_removed_gym: 409,
   gym_already_removed: 409,

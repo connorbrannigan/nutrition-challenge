@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 
 import type { Database } from '../db/connection.ts';
-import { throttle } from '../domain/throttle.ts';
+import { DomainError } from '../domain/errors.ts';
+import { retryAfterSeconds, throttle } from '../domain/throttle.ts';
 
 // Failed sign-ins (data-model.md SignInFailure, research.md R4). Keys are hashed, so the table
 // holds no readable emails or addresses.
@@ -53,4 +54,21 @@ export async function deleteOldFailures(db: Database, now: Date): Promise<void> 
     .deleteFrom('sign_in_failures')
     .where('failed_at', '<=', new Date(now.getTime() - throttle.lookBackMs))
     .execute();
+}
+
+/** Refuses with 429 while the email or source is blocked (FR-010). Clears out old failures first. */
+export async function assertNotThrottled(
+  db: Database,
+  keys: ThrottleKeys,
+  now: Date,
+): Promise<void> {
+  await deleteOldFailures(db, now);
+  const wait = retryAfterSeconds(await recentFailures(db, keys, now), now);
+  if (wait === null) return;
+  const minutes = Math.ceil(wait / 60);
+  throw new DomainError(
+    'too_many_attempts',
+    `Too many failed attempts. Try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`,
+    { retryAfterSeconds: wait },
+  );
 }

@@ -6,7 +6,7 @@ import { hashPassword } from '../../src/auth/passwords.ts';
 import type { Database } from '../../src/db/connection.ts';
 import { createSuperAdmin } from '../../src/super-admins/store.ts';
 
-export const PASSWORD = 'correct horse battery';
+export const PASSWORD = 'Correct-Horse-42';
 
 /** Adds a super-admin straight to the database, with a unique email. */
 export async function addSuperAdmin(

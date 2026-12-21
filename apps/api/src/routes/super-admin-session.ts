@@ -20,7 +20,7 @@ const cookieAttributes = {
   path: '/',
 } as const;
 
-const tokenOf = (request: FastifyRequest): string | undefined =>
+export const tokenOf = (request: FastifyRequest): string | undefined =>
   parseCookie(request.headers.cookie ?? '')[SESSION_COOKIE];
 
 const body = ({ firstName, lastName, email }: SuperAdmin): SuperAdminBody => ({
