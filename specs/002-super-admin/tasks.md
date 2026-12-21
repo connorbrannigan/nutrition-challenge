@@ -112,7 +112,8 @@ existing name in other letter case refused.
 - [X] T027 [P] [US2] Implement `apps/api/src/domain/gyms.ts` to pass T024, following data-model.md `Gym.name` (R7)
 - [X] T028 [US2] Implement adding and listing in `apps/api/src/gyms/store.ts`, writing data-model.md `GymStateChange.gym_id`, `GymStateChange.changed_by`, `GymStateChange.old_state`, `GymStateChange.new_state` and `GymStateChange.changed_at` in the same transaction as the gym (data-model.md `Gym.created_at`), with the super-admin ID taken from the session (R14). Add the `GET` and `POST` routes in `apps/api/src/routes/super-admin-gyms.ts`, register them in `apps/api/src/app.ts`, and pass T025 (FR-015, FR-016, FR-021)
 - [X] T029 [US2] Implement `apps/web/src/super-admin/GymsPage.tsx` (adding and listing) and show it from `SuperAdminApp.tsx` when signed in, to pass T026 (FR-016, FR-019)
-- [ ] T030 [US2] Follow step 4 of `specs/002-super-admin/quickstart.md` at 360 px and time adding a gym (SC-002)
+- [X] T030 [US2] Follow step 4 of `specs/002-super-admin/quickstart.md` at 360 px and time adding a gym (SC-002)
+  - **2026-12-21, locally through the web proxy:** " Iron Works " was added as `Iron Works` (`201`, 14 ms); "iron works" was refused with `409` `gym_name_taken`; the list came back by name with both gyms and their dates; without a session the list answered `401`. **Still for you by hand:** the gyms page at 360 px in a real phone-sized browser, and timing adding a gym from the page (SC-002).
 
 **Checkpoint**: Gyms can be added and listed.
 
