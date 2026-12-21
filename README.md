@@ -107,4 +107,12 @@ Still open:
   and an email provider is set up. Real email is required before anyone else uses the service.
 - **Final consistency check** for feature 001 (task T035), after real email works.
 
-Next: the participant and challenge features.
+**Super-admins managing gyms (feature 002): done and running live.** Super-admins are created on
+the server with `npm run super-admin` (see the server guide), sign in at `/super-admin`, manage
+their own details and password, and add, remove and restore gyms in one table. Every gym change is
+recorded with who made it and when.
+
+Still open for feature 002: timing the first setup and adding a gym on a phone (SC-001, SC-002),
+and a look at every super-admin page on a real phone-sized screen.
+
+Next: adding gym admins and members to a gym (the next feature).

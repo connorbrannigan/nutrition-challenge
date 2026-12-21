@@ -18,7 +18,10 @@ const lookUp = (segments: string[]): unknown =>
     contract,
   );
 
-/** Fails unless the contract describes this status for the operation and the body matches it. */
+/**
+ * Fails unless the contract describes this status for the operation and the body matches it.
+ * Every operation's tests call this, so what a page does is what the published API offers (FR-020).
+ */
 export function expectToMatchContract(
   operation: { method: string; path: string },
   response: { statusCode: number; json(): unknown },

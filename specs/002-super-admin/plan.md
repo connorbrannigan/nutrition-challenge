@@ -92,19 +92,20 @@ packages/contracts/
 └── src/index.ts                     # + exported types
 
 apps/api/src/
-├── app.ts                           # registers cookie support and the routes below; takes the database
+├── app.ts                           # registers the routes below; takes the database (cookies read with `cookie`, R2)
 ├── domain/                          # pure rules, no I/O (90% coverage floor)
 │   ├── accounts.ts                  # names, email and password rules (FR-001, FR-002, FR-005)
-│   ├── gyms.ts                      # gym name rules (FR-015)
+│   ├── gyms.ts                      # gym name rules, the list query and gym IDs (FR-015, FR-016, R16)
 │   ├── throttle.ts                  # when sign-in is blocked (FR-010)
 │   └── errors.ts                    # error codes shared by commands and routes
 ├── auth/
 │   ├── passwords.ts                 # argon2id hash and verify (FR-005, R1)
 │   ├── sessions.ts                  # create, find, end sessions (FR-011, R2)
 │   ├── throttle-store.ts            # records and counts failed sign-ins (FR-010, R4)
-│   └── sign-in.ts                   # checks throttle, password and timing, starts a session (FR-008, FR-009)
+│   ├── sign-in.ts                   # checks throttle, password and timing, starts a session (FR-008, FR-009)
+│   └── change-password.ts           # own password, through the sign-in throttle (FR-024, R15)
 ├── super-admins/store.ts            # create, find, reset password, remove; keeps the last one (FR-004, FR-006, FR-007, FR-013)
-├── gyms/store.ts                    # add, list, remove, restore; records each change (FR-014 to FR-016, FR-021)
+├── gyms/store.ts                    # add, list a page with counts, remove, restore; records each change (FR-014 to FR-016, FR-021)
 ├── routes/
 │   ├── super-admin-session.ts       # sign in, who am I, sign out (FR-008 to FR-012)
 │   ├── super-admin-account.ts       # own details and password (FR-023, FR-024)
@@ -122,14 +123,15 @@ apps/api/tests/
 └── integration/                     # each operation, the command, logs (SC-004), timing (SC-005)
 
 apps/web/src/
-├── main.tsx                         # "/" → status page; "/super-admin" → super-admin area
+├── App.tsx                          # "/" → status page; "/super-admin" → super-admin area
 ├── api.ts                           # small typed fetch helper for the super-admin operations
 ├── components/                      # shared Field, Button and Notice (Principle VI)
 └── super-admin/
     ├── SuperAdminApp.tsx            # signed in or not
     ├── SignInPage.tsx               # FR-008, FR-009
     ├── AccountPage.tsx              # own details and password (FR-023, FR-024)
-    └── GymsPage.tsx                 # list, add, remove with confirmation, removed gyms, restore (FR-014 to FR-017)
+    ├── GymsPage.tsx                 # one table, 25 a page, Active and Removed counters, remove over the row, restore (FR-014, FR-016, FR-017, FR-025)
+    └── AddGymDialog.tsx             # the Add gym window (FR-015, R12)
 
 specs/001-service-foundation/quickstart.md   # server guide gains "create the first super-admin" (SC-001)
 ```

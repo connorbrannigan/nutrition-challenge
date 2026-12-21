@@ -154,9 +154,11 @@ them.
 
 ## Phase 6: Polish
 
-- [ ] T036 Write `apps/api/tests/integration/logs.test.ts`: with a logger writing to memory, run every API operation and the error paths, then check the log holds none of the test's names, emails or passwords; fix anything it finds (FR-018, SC-004, R13)
+- [X] T036 Write `apps/api/tests/integration/logs.test.ts`: with a logger writing to memory, run every API operation and the error paths, then check the log holds none of the test's names, emails or passwords; fix anything it finds (FR-018, SC-004, R13)
+  - **2026-12-21:** the log test runs every operation and refusal (`200`, `201`, `204`, `400`, `401`, `404`, `409` and `429` all appear) and finds no name, email, password, gym name or session token. Each log line holds only the method, address and status. Nothing needed fixing.
 - [ ] T037 **With the user**: deploy to the server with the usual update, create the first super-admin with the command, sign in on a phone and add a gym; time it from a fresh deployment (SC-001)
-- [ ] T038 Confirm that spec, plan, research, data model and contract match the code; that every FR is named in at least one test or recorded manual check; and update the README's **Status**
+- [X] T038 Confirm that spec, plan, research, data model and contract match the code; that every FR is named in at least one test or recorded manual check; and update the README's **Status**
+  - **2026-12-21:** the contract's 9 super-admin operations match the routes, and every one is checked by its tests; the data model matches the migration; research gained R16 for the table. The plan's file list was brought up to date (`change-password.ts`, `AddGymDialog.tsx`, the table). Every FR from FR-001 to FR-025 is named in a test or a recorded check; FR-020 is now named on the contract check every operation's tests use. The README's **Status** covers feature 002.
 
 ---
 
