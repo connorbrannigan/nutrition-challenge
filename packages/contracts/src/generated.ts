@@ -49,6 +49,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/super-admin/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Changes the signed-in super-admin's own name and email (FR-023) */
+        put: operations["updateSuperAdminProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/super-admin/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Changes the signed-in super-admin's password (FR-024)
+         * @description Needs the current password. A wrong one answers 400 with a message for currentPassword and counts as a failed sign-in; enough of them answer 429. On success every other session of this super-admin ends.
+         */
+        post: operations["changeSuperAdminPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/super-admin/gyms": {
         parameters: {
             query?: never;
@@ -120,6 +157,11 @@ export interface components {
             lastName: string;
             email: string;
         };
+        PasswordChange: {
+            currentPassword: string;
+            /** @description 12 to 128 characters, with an uppercase letter, a lowercase letter and a number. Allowed: letters, numbers, hyphens and ! @ # $ % ^ & * _ + = . ? , : ; ~ (FR-005). */
+            newPassword: string;
+        };
         NewGym: {
             /** @description 1 to 100 characters after trimming; unique ignoring case. */
             name: string;
@@ -142,7 +184,7 @@ export interface components {
         Error: {
             error: {
                 /** @enum {string} */
-                code: "validation_failed" | "sign_in_failed" | "too_many_attempts" | "not_signed_in" | "gym_not_found" | "gym_name_taken" | "gym_name_taken_by_removed_gym" | "gym_already_removed" | "gym_already_active" | "unavailable" | "internal";
+                code: "validation_failed" | "sign_in_failed" | "too_many_attempts" | "not_signed_in" | "email_taken" | "gym_not_found" | "gym_name_taken" | "gym_name_taken_by_removed_gym" | "gym_already_removed" | "gym_already_active" | "unavailable" | "internal";
                 /** @description Safe to show; never contains submitted values. */
                 message: string;
                 /** @description For validation_failed, a message per field name. */
@@ -326,6 +368,78 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    updateSuperAdminProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuperAdmin"];
+            };
+        };
+        responses: {
+            /** @description The saved details. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuperAdmin"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["NotSignedIn"];
+            /** @description Another super-admin uses that email, ignoring case (code email_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    changeSuperAdminPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordChange"];
+            };
+        };
+        responses: {
+            /** @description Changed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["NotSignedIn"];
+            /** @description Too many failed attempts (code too_many_attempts). */
+            429: {
+                headers: {
+                    /** @description Seconds until it can be tried again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
             503: components["responses"]["Unavailable"];
         };

@@ -99,6 +99,69 @@ paths:
           description: Signed out.
         '503':
           $ref: '#/components/responses/Unavailable'
+  /super-admin/profile:
+    put:
+      operationId: updateSuperAdminProfile
+      summary: Changes the signed-in super-admin's own name and email (FR-023)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SuperAdmin'
+      responses:
+        '200':
+          description: The saved details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuperAdmin'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '409':
+          description: Another super-admin uses that email, ignoring case (code email_taken).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /super-admin/password:
+    post:
+      operationId: changeSuperAdminPassword
+      summary: Changes the signed-in super-admin's password (FR-024)
+      description: >-
+        Needs the current password. A wrong one answers 400 with a message for currentPassword and
+        counts as a failed sign-in; enough of them answer 429. On success every other session of
+        this super-admin ends.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChange'
+      responses:
+        '204':
+          description: Changed.
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/NotSignedIn'
+        '429':
+          description: Too many failed attempts (code too_many_attempts).
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              description: Seconds until it can be tried again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /super-admin/gyms:
     get:
       operationId: listGyms
@@ -274,6 +337,17 @@ components:
           type: string
         email:
           type: string
+    PasswordChange:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword:
+          type: string
+        newPassword:
+          type: string
+          description: >-
+            12 to 128 characters, with an uppercase letter, a lowercase letter and a number. Allowed:
+            letters, numbers, hyphens and ! @ # $ % ^ & * _ + = . ? , : ; ~ (FR-005).
     NewGym:
       type: object
       required: [name]
@@ -325,6 +399,7 @@ components:
                 - sign_in_failed
                 - too_many_attempts
                 - not_signed_in
+                - email_taken
                 - gym_not_found
                 - gym_name_taken
                 - gym_name_taken_by_removed_gym

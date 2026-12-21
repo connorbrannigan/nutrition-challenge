@@ -14,6 +14,8 @@ operator's command, the only way to manage super-admin accounts (FR-004, FR-006,
 The password is never an option. When the terminal is interactive the command asks for it twice
 without showing it; otherwise it reads one line from standard input. Every subcommand exits `0` on
 success and `1` on failure, and never prints a password or connection URL (FR-005, FR-018).
+Passwords follow FR-005: 12 to 128 characters with an uppercase letter, a lowercase letter and a
+number; letters, numbers, hyphens and `! @ # $ % ^ & * _ + = . ? , : ; ~` only.
 
 ## Subcommands
 

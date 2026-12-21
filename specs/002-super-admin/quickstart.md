@@ -16,7 +16,8 @@ npm run lint && npm run typecheck
 
 ## Locally, by hand
 
-1. Create a super-admin. It asks for the password twice and doesn't show it:
+1. Create a super-admin. It asks for the password twice and doesn't show it. Use one like
+   `Correct-Horse-42` (FR-005):
 
    ```bash
    npm run super-admin -- create --first-name Ada --last-name Lovelace --email ada@example.com
@@ -43,11 +44,17 @@ npm run lint && npm run typecheck
      "SELECT g.name, c.old_state, c.new_state, c.changed_at, c.changed_by
         FROM gym_state_changes c JOIN gyms g ON g.id = c.gym_id ORDER BY c.id"
    ```
-6. **Sign out**: the sign-in page returns, and reloading doesn't sign you back in.
-7. **Command, other cases**:
+6. **Your account**: on the sign-in page, **Show** reveals the password and **Hide** masks it.
+   Signed in, open **Your account**: change your first name and see it in the header; change your
+   email to another super-admin's and see it refused. Change your password: a wrong current
+   password is refused, a new one without a number is refused, and a good one works. A second
+   browser signed in as you is signed out; this one isn't.
+7. **Sign out**: the sign-in page returns, and reloading doesn't sign you back in.
+8. **Command, other cases**:
 
    ```bash
    npm run super-admin -- reset-password --email ada@example.com   # signed-in browser is signed out
+   echo 'has spaces in it 1A' | npm run super-admin -- reset-password --email ada@example.com  # refused
    npm run super-admin -- remove --email ada@example.com           # refused: the only super-admin
    ```
 

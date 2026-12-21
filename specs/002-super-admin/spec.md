@@ -20,6 +20,11 @@
   An emailed reset link may come with gym accounts.
 - Q: Should gym state changes be recorded? → A: Yes. Every change records who made it (the
   super-admin's ID), the old and new state, and when.
+- Q: What must a password contain? → A: At least 12 characters, with an uppercase letter, a
+  lowercase letter and a number. Allowed: letters A–Z and a–z, numbers, hyphens and the common
+  symbols `! @ # $ % ^ & * _ + = . ? , : ; ~`. Everything else is refused.
+- Q: Can super-admins manage their own account? → A: Yes: show a typed password, edit their own
+  details, and change their password by giving the current one.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -27,11 +32,12 @@ A **super-admin** runs the platform rather than a gym. Super-admins sit above al
 none, and are the constitution's tenant-agnostic "orchestrator" role. In this feature they sign in
 and add and remove gyms. Adding people to gyms comes in the next feature.
 
-### User Story 1 - Super-admin signs in and out (Priority: P1)
+### User Story 1 - Super-admin signs in, out and manages their own account (Priority: P1)
 
 The person running the server creates the first super-admin account from the server's command
 line, because no one is signed in yet who could create it on a page. That super-admin then signs
 in with their email and password on the super-admin sign-in page, and signs out when finished.
+While signed in, they can correct their own name and email, and change their password.
 
 **Why this priority**: Every other super-admin action needs a secure way in and out, and the
 first account must exist before anything else can happen.
@@ -64,6 +70,19 @@ home can no longer be reached without signing in again.
 9. **Given** two super-admins, **When** the operator runs the remove command for one of them,
    **Then** that account can no longer sign in and any session it had is ended; **Given** only
    one super-admin, **When** the operator tries to remove it, **Then** it is refused.
+10. **Given** any password field, **When** the super-admin chooses to show the password, **Then**
+    what they typed is visible, and choosing to hide it masks it again.
+11. **Given** a signed-in super-admin, **When** they change their first name, last name or email,
+    **Then** the change is saved and shown at once, and from then on they sign in with the new
+    email.
+12. **Given** a signed-in super-admin, **When** they change their email to one another
+    super-admin uses (in any letter case), **Then** it is refused and nothing changes.
+13. **Given** a signed-in super-admin, **When** they give their current password and a new one
+    that meets the rules, **Then** only the new password works from then on, their other
+    sessions end, and they stay signed in here.
+14. **Given** a signed-in super-admin, **When** they give a wrong current password, or a new one
+    that breaks the rules, **Then** the password is not changed and they are told why; wrong
+    current passwords count toward the sign-in block (FR-010).
 
 ---
 
@@ -162,14 +181,27 @@ Restore it and confirm it is back in the main list.
 - **FR-004**: The person running the server MUST be able to create a super-admin account with a
   server command, giving first name, last name, email and password. There MUST be no public
   sign-up for super-admins.
-- **FR-005**: Passwords MUST be at least 12 characters and at most 128, and MUST NOT be stored or
-  shown in readable form anywhere, including the command's output.
+- **FR-005**: A password MUST be 12 to 128 characters and contain at least one uppercase letter,
+  one lowercase letter and one number. It MAY contain hyphens and the symbols
+  `! @ # $ % ^ & * _ + = . ? , : ; ~`. Any other character (spaces, quotes, backslashes, `<`,
+  `>`, accented or non-English letters) MUST be refused. These rules apply whenever a password
+  is set; a password set before them still signs in. Passwords MUST NOT be stored or shown in
+  readable form anywhere, including the command's output, except on the screen of the person
+  typing it when they choose to show it (FR-022).
 - **FR-006**: Super-admin accounts MUST be added and removed only with server commands run by
   the operator; there MUST be no page or published-interface action for it. Removing an account
   MUST end any session it has.
 - **FR-007**: The operator MUST be able to set a new password for a super-admin with a server
   command, given their email. The old password MUST stop working and any session they have MUST
-  end. There is no self-service password reset in this feature.
+  end. There is no self-service reset of a forgotten password in this feature.
+- **FR-022**: Every password field MUST let the person typing show and hide what they typed. It
+  MUST start hidden.
+- **FR-023**: A signed-in super-admin MUST be able to change their own first name, last name and
+  email, under the rules of FR-001 and FR-002. No password is needed for this.
+- **FR-024**: A signed-in super-admin MUST be able to change their own password by giving their
+  current password and a new one that meets FR-005. On success the old password MUST stop
+  working and every other session of theirs MUST end; the current one continues. A wrong
+  current password MUST change nothing and MUST count as a failed sign-in for FR-010.
 
 **Signing in and out**
 
@@ -255,5 +287,5 @@ Restore it and confirm it is back in the main list.
 - **Gym state changes are recorded but not shown** on any page in this feature; they can be read
   in the database. A page for them can come with a later spec.
 - **No other changes are recorded**: sign-ins and the server commands are not logged.
-- **A super-admin cannot change their own name, email or password** in this feature; the operator
-  uses the server commands instead.
+- **A forgotten password is reset by the operator** with the server command (FR-007); there is
+  no emailed reset link in this feature.

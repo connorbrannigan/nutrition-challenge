@@ -12,8 +12,12 @@ reference material: its session and rate-limit designs are reused here in simple
   (`$argon2id$v=19$m=19456,t=2,p=1$<salt>$<hash>`), so the parameters can be raised later and old
   hashes still verify. Compared with `timingSafeEqual`. A hash takes about 30 ms on the
   development machine.
-- **Rules**: 12 to 128 characters (FR-005). No common-password list: the spec doesn't ask for one
-  and super-admins are 1 to 3 known people.
+- **Rules** (FR-005, as clarified): 12 to 128 characters, at least one of each of `A–Z`, `a–z`
+  and `0–9`, and only those plus `-` and `! @ # $ % ^ & * _ + = . ? , : ; ~`. Spaces, quotes,
+  backslashes, `<`, `>` and non-ASCII letters are refused, so a password types the same on any
+  keyboard and can't break shell quoting when piped to the command. Checked only when a password
+  is set; sign-in just compares, so older passwords keep working. No common-password list: the
+  spec doesn't ask for one and super-admins are 1 to 3 known people.
 - **Alternatives considered**: the `argon2` package (a native add-on and a new dependency for the
   same algorithm); bcrypt (allowed by the constitution, but cuts passwords at 72 bytes).
 
@@ -164,3 +168,22 @@ reference material: its session and rate-limit designs are reused here in simple
 - **Alternatives considered**: a database trigger (it can't see which super-admin acted without
   passing the ID through a session setting, which hides the rule from the code); a generic audit
   table for every entity (nothing else needs auditing yet).
+
+## R15. Managing your own account (FR-022 to FR-024)
+
+- **Decision**:
+  - **Show password**: the shared `Field` gets a Show/Hide button for password fields
+    (`aria-pressed`, starts hidden). It switches the input between `password` and `text`; nothing
+    is stored or sent differently.
+  - **Own details**: `PUT /super-admin/profile` with first name, last name and email, checked by
+    the same rules as the command (R7). An email another super-admin uses gives `409`
+    `email_taken`. The session stays valid, because it points at the account, not the email.
+  - **Own password**: `POST /super-admin/password` with the current and new password. The current
+    password is checked through the same throttle as sign-in (R4), keyed by the account's email
+    and the source, so the page can't be used to guess passwords faster than sign-in allows. A
+    wrong current password gives `400` with a `currentPassword` field message. On success the
+    hash is replaced and every other session of the account is deleted in one transaction; the
+    one making the change is kept.
+- **Alternatives considered**: asking for the password to change the email (email isn't used to
+  recover the account in this feature, so it protects little); signing the person out after a
+  password change (more friction, no added safety once other sessions have ended).

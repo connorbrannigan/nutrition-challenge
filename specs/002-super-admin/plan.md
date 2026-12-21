@@ -39,7 +39,7 @@ sign-ins differ by under 100 ms on average (SC-005)
 **Constraints**: no names, emails or passwords in logs (FR-018); usable at 360 px (FR-019); works
 before real email is approved (no email in this feature)
 
-**Scale/Scope**: 1 to 3 super-admins, tens of gyms; 7 API operations, 1 command with 3
+**Scale/Scope**: 1 to 3 super-admins, tens of gyms; 9 API operations, 1 command with 3
 subcommands, 2 screens
 
 ## Constitution Check
@@ -52,7 +52,7 @@ subcommands, 2 screens
 | II. Test-First | ✅ | Every acceptance scenario maps to an API, command or page test. Each gym operation is tested for success, validation failure and not signed in (see "Endpoint test categories") |
 | III. Tenant Isolation | ✅ | Super-admins are the tenant-agnostic orchestrator role, in their own table (FR-003). `gyms` is the tenant table itself; no tenant-owned rows exist yet, so row-level security starts with the next feature. The API's role can't delete gyms at all (R11) |
 | IV. Privacy & Security | ✅ | argon2id (R1); sign-in rate-limited per email and per source (R4); server-side sessions that end at once (R2); only hashes of tokens, emails and addresses in the session and failure tables; one message and equal timing for wrong password and unknown email (R5); passwords never on the command line (R9); a log test for FR-018 (R13); an append-only audit log of gym state changes (R14) |
-| V. API-First | ✅ | All 7 operations are in [openapi.yaml](../../packages/contracts/openapi.yaml) before any route is written; types are generated from it; every response is checked against it |
+| V. API-First | ✅ | All 9 operations are in [openapi.yaml](../../packages/contracts/openapi.yaml) before any route is written; types are generated from it; every response is checked against it |
 | VI. Mobile-First | ✅ | Two screens designed at 360 px; form fields and buttons come from one small shared set in `apps/web/src/components/` |
 | VII. Simplicity | ✅ | No router, auth library, session library or rate-limit plugin; one new dependency (`cookie`). Business rules are pure functions in `domain/`, kept apart from HTTP routes and database queries |
 | Tech constraints | ✅ | Monorepo, Node, React, Jest, WSL; server steps in the repository's guide |
@@ -88,7 +88,7 @@ specs/002-super-admin/
 package.json                         # + "super-admin" script (FR-004)
 
 packages/contracts/
-├── openapi.yaml                     # + 7 super-admin operations and their schemas (FR-020)
+├── openapi.yaml                     # + 9 super-admin operations and their schemas (FR-020)
 └── src/index.ts                     # + exported types
 
 apps/api/src/
@@ -107,6 +107,7 @@ apps/api/src/
 ├── gyms/store.ts                    # add, list, remove, restore; records each change (FR-014 to FR-016, FR-021)
 ├── routes/
 │   ├── super-admin-session.ts       # sign in, who am I, sign out (FR-008 to FR-012)
+│   ├── super-admin-account.ts       # own details and password (FR-023, FR-024)
 │   ├── super-admin-gyms.ts          # gym operations (FR-012, FR-014 to FR-016)
 │   └── errors.ts                    # one error shape; database outages become 503 without details
 ├── db/
@@ -127,6 +128,7 @@ apps/web/src/
 └── super-admin/
     ├── SuperAdminApp.tsx            # signed in or not
     ├── SignInPage.tsx               # FR-008, FR-009
+    ├── AccountPage.tsx              # own details and password (FR-023, FR-024)
     └── GymsPage.tsx                 # list, add, remove with confirmation, removed gyms, restore (FR-014 to FR-017)
 
 specs/001-service-foundation/quickstart.md   # server guide gains "create the first super-admin" (SC-001)

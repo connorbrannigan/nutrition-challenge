@@ -79,7 +79,17 @@ out on a phone.
 - [X] T023 [US1] Follow steps 1 to 3, 6 and 7 of `specs/002-super-admin/quickstart.md` locally at 360 px in Windows Chrome and correct the guide where needed
   - **2026-12-20, locally:** the command created a super-admin and refused the same email in capitals; a wrong password and an unknown email got the same message; sign-in set the cookie with every attribute in R2; sign-out ended the session; `reset-password` ended an open session; `remove` refused the only super-admin. The sign-in page fits a 360 px frame in Windows Chrome (headless Chrome won't lay out narrower than about 500 px, so the page was framed). **Still for you by hand:** the signed-in view, the error messages and the 5-failure block in a real phone-sized browser.
 
-**Checkpoint**: A super-admin can sign in and out locally. This is the MVP.
+### Added 2026-12-20: own account and password rules (US1-10 to US1-14, FR-005, FR-022 to FR-024)
+
+- [ ] T039 [P] [US1] Extend `apps/api/tests/unit/domain/accounts.test.ts` for FR-005's new rules (each required kind of character missing, every allowed symbol accepted, spaces, quotes, backslash, `<`, `>` and accented letters refused) and for parsing a profile and a password change; update every test password in `apps/api/tests/` to meet them
+- [ ] T040 [P] [US1] Write API tests in `apps/api/tests/integration/super-admin-account.test.ts`: changing own details saves them and the new email signs in; another super-admin's email in other letter case gets `409` `email_taken`; bad details get `400`; a password change with the right current password gives `204`, ends other sessions but not this one, and only the new password signs in; a wrong current password gives `400` and counts toward the block, reaching `429`; a new password breaking FR-005 gives `400`; both operations give `401` without a valid session; every response matches the contract (US1-11 to US1-14, FR-023, FR-024)
+- [ ] T041 [P] [US1] Write page tests in `apps/web/tests/components/Field.test.tsx` (Show and Hide switch the input's type; starts hidden; `aria-pressed`) and `apps/web/tests/super-admin/AccountPage.test.tsx` (saving details updates the header name; `409` and field messages show; changing the password needs both fields, shows the API's messages, and clears the fields on success) (US1-10 to US1-14, FR-019, FR-022)
+- [ ] T042 [US1] Update FR-005's rule in `apps/api/src/domain/accounts.ts` and add `parseProfile` and `parsePasswordChange`, to pass T039 (R1)
+- [ ] T043 [US1] Implement own details and password in `apps/api/src/super-admins/store.ts`, `apps/api/src/auth/sessions.ts` (end other sessions), `apps/api/src/auth/change-password.ts` (throttled like sign-in, R4) and `apps/api/src/routes/super-admin-account.ts`; register the routes in `apps/api/src/app.ts`; pass T040 (FR-023, FR-024, R15)
+- [ ] T044 [US1] Add Show/Hide to `apps/web/src/components/Field.tsx`, add `apps/web/src/super-admin/AccountPage.tsx` and a **Your account** view in `SuperAdminApp.tsx`, and use the revealable field on every password field, to pass T041 (FR-022 to FR-024)
+- [ ] T045 [US1] Follow step 6 of `specs/002-super-admin/quickstart.md` at 360 px and correct the guide where needed
+
+**Checkpoint**: A super-admin can sign in and out and manage their own account locally. This is the MVP.
 
 ---
 
@@ -150,6 +160,11 @@ them.
 | US1-7 Duplicate email refused by the command | T011 | T023 |
 | US1-8 Password reset by command | T011, T012 | T023 |
 | US1-9 Remove by command; last one kept | T011, T012 | T023 |
+| US1-10 Show and hide a typed password | T041 | T045 |
+| US1-11 Change own details | T039, T040, T041 | T045 |
+| US1-12 Another super-admin's email refused | T040, T041 | T045 |
+| US1-13 Change own password | T040, T041 | T045 |
+| US1-14 Wrong current or weak new password refused | T039, T040, T041 | T045 |
 | US2-1 Added gym appears at once | T025, T026 | T030 |
 | US2-2 Duplicate name refused | T024, T025, T026 | T030 |
 | US2-3 Empty or too-long name refused | T024, T025, T026 | |
