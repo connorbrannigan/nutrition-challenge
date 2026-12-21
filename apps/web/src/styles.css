@@ -157,3 +157,29 @@ h2 {
 .bar p {
   margin: 0;
 }
+
+/* Gym list (FR-016): one row per gym, the date under the name on narrow screens. */
+.gyms {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.gym {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid #d5dae0;
+}
+
+.gym-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.gym-added {
+  color: #5b6470;
+  font-size: 0.875rem;
+}
