@@ -90,6 +90,7 @@ npm run dev        # web app on http://localhost:5173
 | `npm run db:reset`                     | Wipe local data and start fresh                                |
 | `npm run dev`                          | Run the API and web app, reloading on changes                  |
 | `npm run email:test -- --to <address>` | Send a test email (locally it lands in http://localhost:8025)  |
+| `npm run super-admin -- create ...`    | Create a super-admin; also `reset-password` and `remove`       |
 | `npm run lint` / `npm run typecheck`   | Check style and types                                          |
 | `npm test` / `npm run test:coverage`   | Run the tests, with or without coverage floors                 |
 | `npm run test:stack`                   | Build and smoke-test the production setup                      |

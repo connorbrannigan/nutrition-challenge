@@ -53,7 +53,8 @@ npm run lint && npm run typecheck
 
 ## On the server
 
-After the usual update (pull, build, migrate, start: server guide step 8):
+After the usual update (pull, build, migrate, start: server guide step 8), the same step 7 of the
+server guide adds the first super-admin:
 
 ```bash
 docker compose exec api node src/cli/super-admin.ts create \
