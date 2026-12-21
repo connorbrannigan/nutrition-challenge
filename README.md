@@ -112,7 +112,4 @@ the server with `npm run super-admin` (see the server guide), sign in at `/super
 their own details and password, and add, remove and restore gyms in one table. Every gym change is
 recorded with who made it and when.
 
-Still open for feature 002: timing the first setup and adding a gym on a phone (SC-001, SC-002),
-and a look at every super-admin page on a real phone-sized screen.
-
 Next: adding gym admins and members to a gym (the next feature).
