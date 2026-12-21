@@ -97,14 +97,16 @@ in name order, and confirm a third with an existing name (different letter case)
 
 **Acceptance Scenarios**:
 
-1. **Given** a signed-in super-admin, **When** they add a gym with a new name, **Then** it appears
-   in the gym list straight away.
+1. **Given** a signed-in super-admin, **When** they choose **Add gym** above the table and save a
+   new name in the window that opens, **Then** the window closes, the table shows the active gyms
+   on the page that holds the new gym, and "<name> added." shows for 5 seconds.
 2. **Given** a gym named "Iron Works", **When** a super-admin adds " iron works ", **Then** it is
    refused with a message that the name is already used.
 3. **Given** a signed-in super-admin, **When** they submit an empty name or one over 100
    characters, **Then** it is refused with a message saying what to fix, and nothing is added.
-4. **Given** several gyms, **When** a super-admin views the list, **Then** every gym is shown with
-   its name and the date it was added, sorted by name.
+4. **Given** more than 25 active gyms, **When** a super-admin views the gyms, **Then** the table
+   shows active gyms 25 to a page, sorted by name, each row with the name, the date added beneath
+   it and the row's buttons at the right, and the header counts the active and removed gyms.
 5. **Given** a super-admin adds a gym, **When** the gym's state changes are looked at, **Then**
    there is one record of that super-admin changing it from no state to active, with the time.
 
@@ -127,8 +129,9 @@ Restore it and confirm it is back in the main list.
 1. **Given** an active gym, **When** the super-admin chooses to remove it, **Then** they are asked
    to confirm, naming the gym, before anything changes.
 2. **Given** the confirmation, **When** they cancel, **Then** the gym is unchanged.
-3. **Given** the confirmation, **When** they confirm, **Then** the gym leaves the main gym list
-   and appears in the list of removed gyms with the date it was removed.
+3. **Given** the confirmation, **When** they confirm, **Then** the gym leaves the active gyms,
+   the Removed count goes up by one, and choosing **Removed** shows it with the date it was
+   removed.
 4. **Given** a removed gym, **When** a super-admin restores it, **Then** it is back in the main
    gym list, unchanged.
 5. **Given** a gym that another super-admin has just removed, **When** a super-admin tries to
@@ -230,9 +233,14 @@ Restore it and confirm it is back in the main list.
   to 100 characters after removing surrounding spaces, and unique among all gyms, active or
   removed, ignoring letter case and surrounding spaces.
 - **FR-016**: A signed-in super-admin MUST be able to see every active gym with its name and the
-  date it was added, sorted by name.
-- **FR-017**: Removing a gym MUST ask for confirmation naming the gym, and MUST change nothing if
-  cancelled.
+  date it was added, sorted by name, in one table of 25 gyms a page. The table's header counts
+  active and removed gyms; it shows active gyms first, and choosing **Removed** switches it to
+  removed gyms, each with the date removed. Gyms are added from an **Add gym** window opened from
+  above the table.
+- **FR-017**: Removing a gym MUST ask for confirmation naming the gym, shown over that gym's row,
+  and MUST change nothing if cancelled.
+- **FR-025**: Messages that something worked ("<name> added.", "removed.", "restored.") MUST
+  disappear after 5 seconds. Messages that something was refused stay until the next action.
 - **FR-021**: Every gym state change (added, removed, restored) MUST be recorded with the ID of the
   super-admin who made it, the old state (none when added), the new state and the time. The
   record MUST be saved together with the change, so neither exists without the other. Records

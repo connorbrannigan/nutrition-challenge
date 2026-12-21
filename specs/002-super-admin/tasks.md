@@ -138,6 +138,15 @@ them.
 - [X] T035 [US3] Follow step 5 of `specs/002-super-admin/quickstart.md` at 360 px, including the audit log query
   - **2026-12-21, locally through the web proxy:** removing "Barbell Club" answered `200` with its removal time; removing it again `409` `gym_already_removed`; adding "barbell club" `409` `gym_name_taken_by_removed_gym` with the restore suggestion; it was in the removed list; restoring answered `200`; a made-up ID `404`. The audit query showed three records in order (none → active, active → removed, removed → active), each with the super-admin's ID, the removal record at the removal time. **Still for you by hand:** confirm, cancel, Removed gyms and Restore on the page at 360 px in a real phone-sized browser.
 
+### Added 2026-12-21: one paginated gym table (US2-1, US2-4, US3-3, FR-016, FR-017, FR-025)
+
+- [ ] T046 [P] [US2] Extend `apps/api/tests/unit/domain/gyms.test.ts`: the list query takes `status`, `page` (whole number from 1, default 1) and an optional `gymId` (a UUID); anything else in them is refused with a field message (FR-016, research.md R16)
+- [ ] T047 [P] [US2] Extend `apps/api/tests/integration/gyms-add-list.test.ts`: 26 active gyms give 25 on page 1 and 1 on page 2, in name order; a page past the end gives the last page; `gymId` gives the page holding that gym; the answer carries `page`, `pageSize` 25 and both counts, which follow removals; every answer matches the contract (US2-4, FR-016)
+- [ ] T048 [P] [US2] Rewrite `apps/web/tests/super-admin/GymsPage.test.tsx` for the table: rows with the name, the date beneath and the buttons; **Active** and **Removed** counts switch the view; **Previous** and **Next** page through; **Add gym** opens a window that adds, closes and opens the new gym's page, keeps a refusal inside the window, and closes on Cancel or Escape with focus back on the button; the removal question shows over the row; success messages go after 5 seconds and refusals stay (US2-1 to US2-4, US3-1 to US3-6, FR-016, FR-017, FR-019, FR-025)
+- [ ] T049 [US2] Implement the list query in `apps/api/src/domain/gyms.ts`, paging and counts in `apps/api/src/gyms/store.ts` (data-model.md `Gym.name`, `Gym.removed_at`) and the route in `apps/api/src/routes/super-admin-gyms.ts`, to pass T046 and T047 (FR-016, R16)
+- [ ] T050 [US2] Rebuild `apps/web/src/super-admin/GymsPage.tsx` as the table, with an `AddGymDialog`, to pass T048 (FR-016, FR-017, FR-019, FR-025)
+- [ ] T051 [US2] Follow steps 4 and 5 of `specs/002-super-admin/quickstart.md` at 360 px
+
 **Checkpoint**: The feature is complete locally.
 
 ---
