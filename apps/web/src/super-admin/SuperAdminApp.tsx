@@ -5,6 +5,7 @@ import { api, type Failure } from '../api.ts';
 import { Button } from '../components/Button.tsx';
 import { Notice } from '../components/Notice.tsx';
 import { AccountPage } from './AccountPage.tsx';
+import { GymsPage } from './GymsPage.tsx';
 import { SignInPage } from './SignInPage.tsx';
 
 type State =
@@ -79,7 +80,10 @@ export function SuperAdminApp() {
               onBack={() => show('home')}
             />
           ) : (
-            <h1>Nutrition Challenge Management Portal</h1>
+            <>
+              <h1>Nutrition Challenge Management Portal</h1>
+              <GymsPage />
+            </>
           )}
         </main>
       );
