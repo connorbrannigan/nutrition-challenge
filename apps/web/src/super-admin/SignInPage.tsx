@@ -24,7 +24,7 @@ export function SignInPage({ onSignedIn }: { onSignedIn: (superAdmin: SuperAdmin
 
   return (
     <main>
-      <h1>Super-admin sign-in</h1>
+      <h1>Nutrition Challenge Management Portal</h1>
       <form onSubmit={submit} noValidate>
         {failure && <Notice tone="error">{failure.message}</Notice>}
         <Field

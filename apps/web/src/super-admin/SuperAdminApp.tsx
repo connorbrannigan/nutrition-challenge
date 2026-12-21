@@ -44,7 +44,7 @@ export function SuperAdminApp() {
     case 'failed':
       return (
         <main>
-          <h1>Super-admin</h1>
+          <h1>Nutrition Challenge Management Portal</h1>
           <Notice tone="error">{state.failure.message}</Notice>
           <Button onClick={() => void check()}>Try again</Button>
         </main>
@@ -79,7 +79,7 @@ export function SuperAdminApp() {
               onBack={() => show('home')}
             />
           ) : (
-            <h1>Super-admin</h1>
+            <h1>Nutrition Challenge Management Portal</h1>
           )}
         </main>
       );

@@ -30,7 +30,10 @@ describe('super-admin sign-in (FR-008, FR-009, FR-019)', () => {
 
   it('shows the sign-in form when signed out', async () => {
     showSignIn([]);
-    expect(await screen.findByRole('heading', { name: 'Super-admin sign-in' })).toBeVisible();
+    expect(await screen.findByRole('button', { name: 'Sign in' })).toBeVisible();
+    expect(
+      screen.getByRole('heading', { name: 'Nutrition Challenge Management Portal' }),
+    ).toBeVisible();
     expect(screen.getByLabelText('Email')).toHaveAttribute('autocomplete', 'username');
     expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'password');
   });
@@ -92,7 +95,7 @@ describe('super-admin sign-in (FR-008, FR-009, FR-019)', () => {
     });
     render(<SuperAdminApp />);
     fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
-    expect(await screen.findByRole('heading', { name: 'Super-admin sign-in' })).toBeVisible();
+    expect(await screen.findByRole('button', { name: 'Sign in' })).toBeVisible();
     expect(api.calls.map((call) => call.route)).toContain(`DELETE ${SESSION}`);
   });
 
@@ -101,6 +104,6 @@ describe('super-admin sign-in (FR-008, FR-009, FR-019)', () => {
     render(<SuperAdminApp />);
     expect(await screen.findByRole('alert')).toHaveTextContent(/can't be reached/);
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByRole('heading', { name: 'Super-admin sign-in' })).toBeVisible();
+    expect(await screen.findByRole('button', { name: 'Sign in' })).toBeVisible();
   });
 });

@@ -22,7 +22,7 @@ describe('choosing the area by address (research.md R12)', () => {
         'GET /api/v1/super-admin/session': [apiError(401, 'not_signed_in', 'Sign in to continue.')],
       });
       render(<App path={path} />);
-      expect(await screen.findByRole('heading', { name: 'Super-admin sign-in' })).toBeVisible();
+      expect(await screen.findByRole('button', { name: 'Sign in' })).toBeVisible();
     },
   );
 });
