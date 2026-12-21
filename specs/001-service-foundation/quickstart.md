@@ -227,6 +227,18 @@ connection stays open. The test email is there.
 
 Reboot once with `sudo reboot`. The page should be back within 3 minutes.
 
+**Create the first super-admin** (feature 002). It asks for the password twice without showing it:
+
+```bash
+docker compose exec api node src/cli/super-admin.ts create \
+  --first-name <first> --last-name <last> --email <your email>
+```
+
+Then open `https://challenge.example.com/super-admin` on your phone and sign in. The same command
+resets a password (`reset-password --email <address>`) or removes an account
+(`remove --email <address>`); see
+[its contract](../002-super-admin/contracts/commands.md).
+
 ### 8. Deploy an update
 
 ```bash

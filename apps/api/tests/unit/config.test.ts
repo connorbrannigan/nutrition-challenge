@@ -1,4 +1,9 @@
-import { loadApiConfig, loadEmailConfig, loadMigrationConfig } from '../../src/config.ts';
+import {
+  loadApiConfig,
+  loadDatabaseConfig,
+  loadEmailConfig,
+  loadMigrationConfig,
+} from '../../src/config.ts';
 
 const valid = {
   DATABASE_URL: 'postgres://app_user:db-secret@localhost:5433/nutrition',
@@ -13,6 +18,11 @@ describe('settings (FR-007, FR-008)', () => {
     expect(loadApiConfig(valid)).toEqual({ databaseUrl: valid.DATABASE_URL, email });
     expect(loadEmailConfig(valid)).toEqual(email);
     expect(loadMigrationConfig(valid)).toEqual({ databaseAdminUrl: valid.DATABASE_ADMIN_URL });
+    expect(loadDatabaseConfig(valid)).toEqual({ databaseUrl: valid.DATABASE_URL });
+  });
+
+  it('lets the super-admin command run without email settings', () => {
+    expect(() => loadDatabaseConfig({ DATABASE_URL: valid.DATABASE_URL })).not.toThrow();
   });
 
   it('does not ask the API for the admin connection', () => {
@@ -26,6 +36,7 @@ describe('settings (FR-007, FR-008)', () => {
     ['SMTP_URL', loadEmailConfig],
     ['EMAIL_FROM', loadEmailConfig],
     ['DATABASE_ADMIN_URL', loadMigrationConfig],
+    ['DATABASE_URL', loadDatabaseConfig],
   ])('names %s when it is missing or empty', (name, load) => {
     expect(() => load({ ...valid, [name]: undefined })).toThrow(`${name} is not set`);
     expect(() => load({ ...valid, [name]: '' })).toThrow(`${name} is not set`);

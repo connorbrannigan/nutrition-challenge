@@ -13,6 +13,7 @@ connection URL.
 | `npm run db:migrate` | Applies pending migrations; safe to repeat | FR-004 |
 | `npm run dev` | Starts the API (3000) and web app (5173), reloading on change | FR-011 |
 | `npm run email:test -- --to <address>` | Sends a test email | FR-005 |
+| `npm run super-admin -- <subcommand>` | Creates, resets or removes a super-admin ([contract](../../002-super-admin/contracts/commands.md)) | 002: FR-004 |
 | `npm run lint` | ESLint and Prettier | FR-013 |
 | `npm run typecheck` | Type checks every workspace | FR-013 |
 | `npm test` | All Jest tests | FR-012 |
@@ -28,6 +29,7 @@ connection URL.
 | `docker compose run --rm migrate` | Applies pending migrations | FR-004 |
 | `docker compose up -d --wait` | Starts or updates the service | FR-014 |
 | `docker compose exec api node src/cli/send-test-email.ts --to <address>` | Sends a test email | FR-005 |
+| `docker compose exec api node src/cli/super-admin.ts <subcommand>` | Creates, resets or removes a super-admin | 002: FR-004 |
 
 ## Output of the test email command
 

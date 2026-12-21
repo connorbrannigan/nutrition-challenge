@@ -3,6 +3,9 @@ import { randomBytes } from 'node:crypto';
 import pg from 'pg';
 
 import { loadApiConfig, loadMigrationConfig } from '../../src/config.ts';
+import { connect } from '../../src/db/connection.ts';
+import { migrateToLatest } from '../../src/db/migrate.ts';
+import { migrations } from '../../src/db/migrations.ts';
 
 const TEST_DATABASE = /^nutrition_test_[0-9a-f]{12}$/;
 
@@ -61,4 +64,14 @@ export async function dropLeftoverTestDatabases(): Promise<void> {
       await client.query(`DROP DATABASE ${datname} WITH (FORCE)`);
     }
   });
+}
+
+/** Applies every migration to a test database, as the admin role. */
+export async function migrateDatabase(database: TestDatabase): Promise<void> {
+  const admin = connect(database.adminUrl);
+  try {
+    await migrateToLatest(admin, migrations);
+  } finally {
+    await admin.destroy();
+  }
 }

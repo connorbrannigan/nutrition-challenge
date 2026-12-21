@@ -11,10 +11,11 @@ export function runCli(
   script: string,
   args: string[],
   env: Record<string, string | undefined>,
+  input = '',
 ): Promise<CliResult> {
   const file = path.join(__dirname, '../../src/cli', script);
   return new Promise((resolve) => {
-    execFile(
+    const child = execFile(
       process.execPath,
       [file, ...args],
       { env: { PATH: process.env.PATH, ...env } },
@@ -23,5 +24,7 @@ export function runCli(
         resolve({ code, output: stdout + stderr });
       },
     );
+    // Piped, as a script would; an empty input means none was given.
+    child.stdin?.end(input);
   });
 }

@@ -10,6 +10,10 @@ export interface ApiConfig {
   email: EmailConfig;
 }
 
+export interface DatabaseConfig {
+  databaseUrl: string;
+}
+
 export interface MigrationConfig {
   databaseAdminUrl: string;
 }
@@ -58,6 +62,11 @@ export function loadApiConfig(env: Env): ApiConfig {
     databaseUrl: values.DATABASE_URL,
     email: { smtpUrl: values.SMTP_URL, from: values.EMAIL_FROM },
   };
+}
+
+/** For commands that only need the API's own database connection. */
+export function loadDatabaseConfig(env: Env): DatabaseConfig {
+  return { databaseUrl: read(env, { DATABASE_URL: isPostgresUrl }).DATABASE_URL };
 }
 
 export function loadMigrationConfig(env: Env): MigrationConfig {

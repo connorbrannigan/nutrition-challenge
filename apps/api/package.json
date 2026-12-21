@@ -7,11 +7,13 @@
     "dev": "node --watch --env-file=../../.env src/server.ts",
     "db:migrate": "node --env-file=../../.env src/cli/migrate.ts",
     "email:test": "node --env-file=../../.env src/cli/send-test-email.ts",
+    "super-admin": "node --env-file=../../.env src/cli/super-admin.ts",
     "typecheck": "tsc -p .",
     "test": "jest",
     "test:coverage": "jest --coverage"
   },
   "dependencies": {
+    "cookie": "^2.0.2",
     "fastify": "^5.12.8",
     "kysely": "^0.29.9",
     "nodemailer": "^10.6.2",
@@ -22,6 +24,7 @@
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
     "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
     "yaml": "^2.9.1"
   }
 }
