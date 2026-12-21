@@ -5,6 +5,7 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 
 import { type Database, isReachable } from './db/connection.ts';
 import { handleError } from './routes/errors.ts';
+import { superAdminSessionRoutes } from './routes/super-admin-session.ts';
 
 export interface AppDeps {
   db: Database;
@@ -33,6 +34,8 @@ export function buildApp({ db, logger = false, logStream }: AppDeps): FastifyIns
     const health: Health = { api: 'ok', database: reachable ? 'ok' : 'unavailable' };
     return reply.code(reachable ? 200 : 503).send(health);
   });
+
+  superAdminSessionRoutes(app, db);
 
   return app;
 }

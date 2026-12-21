@@ -12,21 +12,28 @@ const contract = parse(
 const addFormats = ajvFormats.default;
 const ajv = addFormats(new Ajv({ strict: false })).addSchema(contract, 'contract');
 
+const lookUp = (segments: string[]): unknown =>
+  segments.reduce<unknown>(
+    (node, segment) => (node as Record<string, unknown> | undefined)?.[segment],
+    contract,
+  );
+
 /** Fails unless the contract describes this status for the operation and the body matches it. */
 export function expectToMatchContract(
   operation: { method: string; path: string },
   response: { statusCode: number; json(): unknown },
 ): void {
-  const segments = [
+  let segments = [
     'paths',
     operation.path,
     operation.method,
     'responses',
     String(response.statusCode),
-    'content',
-    'application/json',
-    'schema',
   ];
+  // A response defined once under components/responses is referenced with $ref.
+  const ref = (lookUp(segments) as { $ref?: string } | undefined)?.$ref;
+  if (ref) segments = ref.replace('#/', '').split('/');
+  segments = [...segments, 'content', 'application/json', 'schema'];
   const pointer = segments
     .map((segment) => encodeURIComponent(segment.replaceAll('~', '~0').replaceAll('/', '~1')))
     .join('/');

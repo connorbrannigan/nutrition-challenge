@@ -24,6 +24,9 @@ module.exports = {
   transformIgnorePatterns: ['/node_modules/(?!(kysely|cookie|set-cookie-parser|toad-cache)/)'],
   // server.ts and cli/ are tested by running them as processes, which Jest can't measure.
   collectCoverageFrom: ['src/**/*.ts', '!src/server.ts', '!src/cli/**'],
-  // Constitution II: 80% overall. Add 90% for business logic with the first business logic.
-  coverageThreshold: { global: { lines: 80, branches: 80, functions: 80, statements: 80 } },
+  // Constitution II: 90% for business logic (src/domain), 80% overall.
+  coverageThreshold: {
+    global: { lines: 80, branches: 80, functions: 80, statements: 80 },
+    './src/domain/': { lines: 90, branches: 90, functions: 90, statements: 90 },
+  },
 };
