@@ -1,4 +1,4 @@
-import type { ApiError, SignIn, SuperAdmin } from '@nc/contracts';
+import type { ApiError, PasswordChange, SignIn, SuperAdmin } from '@nc/contracts';
 
 // A small typed wrapper over fetch for the super-admin operations (research.md R12).
 
@@ -37,4 +37,7 @@ export const api = {
   currentSuperAdmin: () => call<SuperAdmin>('GET', '/super-admin/session'),
   signIn: (details: SignIn) => call<SuperAdmin>('POST', '/super-admin/session', details),
   signOut: () => call<undefined>('DELETE', '/super-admin/session'),
+  updateProfile: (profile: SuperAdmin) => call<SuperAdmin>('PUT', '/super-admin/profile', profile),
+  changePassword: (change: PasswordChange) =>
+    call<undefined>('POST', '/super-admin/password', change),
 };
