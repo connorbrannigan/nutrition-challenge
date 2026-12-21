@@ -93,7 +93,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lists active or removed gyms, by name (FR-014, FR-016) */
+        /** One page of active or removed gyms, by name, with both counts (FR-014, FR-016) */
         get: operations["listGyms"];
         put?: never;
         /** Adds a gym (FR-015) */
@@ -180,6 +180,14 @@ export interface components {
         };
         GymList: {
             gyms: components["schemas"]["Gym"][];
+            /** @description The page shown, from 1. */
+            page: number;
+            /** @enum {integer} */
+            pageSize: 25;
+            counts: {
+                active: number;
+                removed: number;
+            };
         };
         Error: {
             error: {
@@ -448,6 +456,10 @@ export interface operations {
         parameters: {
             query?: {
                 status?: "active" | "removed";
+                /** @description From 1. A page past the end gives the last page. */
+                page?: number;
+                /** @description Gives the page that holds this gym, instead of `page`, if it has this status. */
+                gymId?: string;
             };
             header?: never;
             path?: never;

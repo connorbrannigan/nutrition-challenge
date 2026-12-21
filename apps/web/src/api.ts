@@ -41,6 +41,13 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<Re
   }
 }
 
+export interface GymQuery {
+  status: 'active' | 'removed';
+  page: number;
+  /** Open the page holding this gym instead. */
+  gymId?: string;
+}
+
 export const api = {
   currentSuperAdmin: () => call<SuperAdmin>('GET', '/super-admin/session'),
   signIn: (details: SignIn) => call<SuperAdmin>('POST', '/super-admin/session', details),
@@ -48,7 +55,12 @@ export const api = {
   updateProfile: (profile: SuperAdmin) => call<SuperAdmin>('PUT', '/super-admin/profile', profile),
   changePassword: (change: PasswordChange) =>
     call<undefined>('POST', '/super-admin/password', change),
-  listGyms: (status: 'active' | 'removed') =>
-    call<GymList>('GET', `/super-admin/gyms?status=${status}`),
+  listGyms: ({ status, page, gymId }: GymQuery) =>
+    call<GymList>(
+      'GET',
+      `/super-admin/gyms?status=${status}&page=${page}${gymId ? `&gymId=${gymId}` : ''}`,
+    ),
   addGym: (gym: NewGym) => call<Gym>('POST', '/super-admin/gyms', gym),
+  removeGym: (id: string) => call<Gym>('POST', `/super-admin/gyms/${id}/remove`),
+  restoreGym: (id: string) => call<Gym>('POST', `/super-admin/gyms/${id}/restore`),
 };

@@ -158,28 +158,158 @@ h2 {
   margin: 0;
 }
 
-/* Gym list (FR-016): one row per gym, the date under the name on narrow screens. */
-.gyms {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+/* Gym table (FR-016): GitHub-style box, counters in its header switch the view. */
+.table-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.5rem;
 }
 
-.gym {
+.table-bar h2 {
+  margin: 0;
+}
+
+.gym-table {
+  margin-top: 0.75rem;
+  border: 1px solid #d5dae0;
+  border-radius: 0.375rem;
+  overflow: hidden;
+}
+
+.gym-table-head {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.25rem 1rem;
-  padding: 0.75rem 0;
+  gap: 0.25rem;
+  padding: 0.5rem;
+  background: #f4f6f8;
   border-bottom: 1px solid #d5dae0;
 }
 
+.view {
+  font: inherit;
+  padding: 0.5rem 0.75rem;
+  color: #5b6470;
+  background: none;
+  border: 0;
+  border-radius: 0.375rem;
+  cursor: pointer;
+}
+
+.view[aria-pressed='true'] {
+  color: #1b1f24;
+  font-weight: 600;
+}
+
+.view .count {
+  display: inline-block;
+  min-width: 1.5rem;
+  margin-left: 0.25rem;
+  padding: 0 0.4rem;
+  background: #e1e5ea;
+  border-radius: 1rem;
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.gym-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.gym-table tr + tr td {
+  border-top: 1px solid #d5dae0;
+}
+
+.gym-table td {
+  padding: 0.75rem;
+  vertical-align: middle;
+}
+
+/* Holds the removal question, which covers the whole row. */
+.gym-cell {
+  position: relative;
+}
+
 .gym-name {
+  display: block;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
-.gym-added {
+.gym-date {
+  display: block;
   color: #5b6470;
   font-size: 0.875rem;
+}
+
+.gym-actions {
+  width: 1%;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.row-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0 0.75rem;
+  background: #fdf3f2;
+  border-left: 4px solid #b3261e;
+}
+
+.row-overlay p {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.gym-table-empty {
+  margin: 0;
+  padding: 1.5rem 0.75rem;
+  color: #5b6470;
+  text-align: center;
+}
+
+.pages {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border-top: 1px solid #d5dae0;
+}
+
+.actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* Add gym window: centered over a dimmed page; full width on a phone. */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 4rem 1rem 1rem;
+  background: rgb(0 0 0 / 40%);
+}
+
+.dialog {
+  width: 100%;
+  max-width: 28rem;
+  padding: 1rem;
+  background: #fff;
+  border-radius: 0.5rem;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 20%);
+}
+
+.dialog h2 {
+  margin-top: 0;
 }

@@ -141,8 +141,10 @@ reference material: its session and rate-limit designs are reused here in simple
 - **Decision**: no router. `main.tsx` shows the status page at `/` and the super-admin area for
   paths under `/super-admin`; Caddy's existing SPA fallback and Vite's dev server already serve the
   page for those paths. Inside the area, state decides between the sign-in page and the gyms page,
-  which has "Active" and "Removed" views. Removal is confirmed in place ("Remove Iron Works?
-  Cancel / Remove") rather than in a modal, which keeps it simple on a phone and testable in jsdom.
+  which has one table switched between "Active" and "Removed" by counters in its header (R16).
+  Removal is confirmed over the gym's row ("Remove Iron Works? Yes, remove / Cancel"). **Add gym**
+  opens a small window of our own (`role="dialog"`, `aria-modal`, focus on the name, Escape or
+  Cancel closes it and returns focus to the button).
   A small `api.ts` wraps `fetch` with types from the contract. Shared `Field`, `Button` and
   `Notice` components start `apps/web/src/components/`.
 - **Alternatives considered**: React Router (a dependency for two screens); a `<dialog>` modal
@@ -187,3 +189,16 @@ reference material: its session and rate-limit designs are reused here in simple
 - **Alternatives considered**: asking for the password to change the email (email isn't used to
   recover the account in this feature, so it protects little); signing the person out after a
   password change (more friction, no added safety once other sessions have ended).
+
+## R16. One paginated gym table (FR-016)
+
+- **Decision**: `GET /super-admin/gyms` takes `status` (`active` or `removed`), `page` (from 1)
+  and an optional `gymId`. It answers with that page of 25 gyms, sorted by lower-cased name, then
+  name, then ID, so the order is stable; the page actually shown; the page size; and the counts
+  of active and removed gyms for the header. A `page` past the end shows the last page, so
+  removing the last gym on a page doesn't leave an empty table. With `gymId`, the answer is the
+  page that holds that gym, which is how the table opens on a gym just added. Success messages
+  are hidden by a 5-second timer in the page (FR-025).
+- **Alternatives considered**: loading every gym and paging in the browser (slows down as gyms
+  grow, and the counts would need every removed gym too); cursor pages (no page numbers to show,
+  and no way to open the page holding a gym).

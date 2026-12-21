@@ -1,5 +1,5 @@
 import { DomainError } from '../../../src/domain/errors.ts';
-import { parseGymStatus, parseNewGym } from '../../../src/domain/gyms.ts';
+import { parseGymId, parseGymListQuery, parseNewGym } from '../../../src/domain/gyms.ts';
 
 function fieldErrors(work: () => unknown): Record<string, string> {
   try {
@@ -35,15 +35,52 @@ describe('gym rules (FR-015, FR-016)', () => {
     expect(fields.name).not.toContain('secret');
   });
 
-  describe('list filter', () => {
-    it('lists active gyms unless removed ones are asked for', () => {
-      expect(parseGymStatus(undefined)).toBe('active');
-      expect(parseGymStatus('active')).toBe('active');
-      expect(parseGymStatus('removed')).toBe('removed');
+  describe('list query (FR-016, R16)', () => {
+    const id = '7f58d1cd-4906-4600-b756-e869ea38470e';
+
+    it('starts on page 1 of active gyms', () => {
+      expect(parseGymListQuery({})).toEqual({ status: 'active', page: 1 });
+      expect(parseGymListQuery(undefined)).toEqual({ status: 'active', page: 1 });
     });
 
-    it.each(['', 'all', 'ACTIVE', ['active']])('refuses the filter %p', (status) => {
-      expect(fieldErrors(() => parseGymStatus(status))).toHaveProperty('status');
+    it('takes the status, page and gym asked for, and ignores anything else', () => {
+      expect(parseGymListQuery({ status: 'removed', page: '3', gymId: id, sort: 'x' })).toEqual({
+        status: 'removed',
+        page: 3,
+        gymId: id,
+      });
     });
+
+    it.each(['', 'all', 'ACTIVE', ['active']])('refuses the status %p', (status) => {
+      expect(fieldErrors(() => parseGymListQuery({ status }))).toHaveProperty('status');
+    });
+
+    it.each(['0', '-1', '1.5', 'two', '', '1e3', '99999999999'])('refuses the page %p', (page) => {
+      expect(fieldErrors(() => parseGymListQuery({ page }))).toHaveProperty('page');
+    });
+
+    it.each(['not-a-uuid', ''])('refuses the gym %p', (gymId) => {
+      expect(fieldErrors(() => parseGymListQuery({ gymId }))).toHaveProperty('gymId');
+    });
+
+    it('reports every broken part at once', () => {
+      expect(Object.keys(fieldErrors(() => parseGymListQuery({ status: 'x', page: '0' })))).toEqual(
+        ['status', 'page'],
+      );
+    });
+  });
+
+  describe('gym ID', () => {
+    it('accepts a UUID in either case', () => {
+      const id = '7F58D1CD-4906-4600-B756-E869EA38470E';
+      expect(parseGymId(id)).toBe(id);
+    });
+
+    it.each(['not-a-uuid', '', undefined, 42, '7f58d1cd-4906-4600-b756-e869ea38470e-extra'])(
+      'treats %p as not found',
+      (raw) => {
+        expect(() => parseGymId(raw)).toThrow(expect.objectContaining({ code: 'gym_not_found' }));
+      },
+    );
   });
 });

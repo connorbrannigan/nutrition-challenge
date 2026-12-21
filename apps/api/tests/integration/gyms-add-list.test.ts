@@ -63,7 +63,12 @@ describe('adding and listing gyms (FR-012, FR-015, FR-016, FR-021)', () => {
     expectToMatchContract({ method: 'post', path: gyms }, added);
 
     const listed = await list();
-    expect(listed.json()).toEqual({ gyms: [added.json()] });
+    expect(listed.json()).toEqual({
+      gyms: [added.json()],
+      page: 1,
+      pageSize: 25,
+      counts: { active: 1, removed: 0 },
+    });
     expectToMatchContract({ method: 'get', path: gyms }, listed);
   });
 
@@ -138,6 +143,74 @@ describe('adding and listing gyms (FR-012, FR-015, FR-016, FR-021)', () => {
     await add('IRON WORKS');
     await add('');
     expect(await changes()).toHaveLength(1);
+  });
+
+  describe('pages of 25 (FR-016, R16)', () => {
+    const names = (response: { json: () => { gyms: { name: string }[] } }) =>
+      response.json().gyms.map((gym) => gym.name);
+    const addMany = async (count: number) => {
+      const ids: Record<string, string> = {};
+      // Added out of order, so the sorting is the API's.
+      for (let i = count; i >= 1; i--) {
+        const name = `Gym ${String(i).padStart(2, '0')}`;
+        ids[name] = (await add(name)).json().id;
+      }
+      return ids;
+    };
+
+    it('splits the gyms into pages, in name order, with both counts (US2-4)', async () => {
+      await addMany(26);
+
+      const first = await list();
+      const second = await list('?page=2');
+
+      expect(names(first)).toHaveLength(25);
+      expect(names(first)[0]).toBe('Gym 01');
+      expect(names(first)[24]).toBe('Gym 25');
+      expect(second.json()).toMatchObject({
+        page: 2,
+        pageSize: 25,
+        counts: { active: 26, removed: 0 },
+      });
+      expect(names(second)).toEqual(['Gym 26']);
+      expectToMatchContract({ method: 'get', path: gyms }, first);
+      expectToMatchContract({ method: 'get', path: gyms }, second);
+    });
+
+    it('shows the last page for a page past the end', async () => {
+      await addMany(3);
+      const response = await list('?page=9');
+      expect(response.json().page).toBe(1);
+      expect(names(response)).toHaveLength(3);
+    });
+
+    it('opens the page holding a gym', async () => {
+      const ids = await addMany(30);
+      const response = await list(`?gymId=${ids['Gym 27']}`);
+      expect(response.json().page).toBe(2);
+      expect(names(response)).toContain('Gym 27');
+    });
+
+    it('ignores a gym without that status, and keeps the page asked for', async () => {
+      const ids = await addMany(26);
+      const response = await list(`?status=removed&page=1&gymId=${ids['Gym 26']}`);
+      expect(response.json()).toMatchObject({ page: 1, gyms: [] });
+    });
+
+    it('counts removed gyms, and lists them on their own', async () => {
+      const ids = await addMany(3);
+      await sql`UPDATE gyms SET removed_at = now() WHERE id = ${ids['Gym 02']}`.execute(db);
+      const removed = await list('?status=removed');
+      expect(names(removed)).toEqual(['Gym 02']);
+      expect(removed.json().counts).toEqual({ active: 2, removed: 1 });
+    });
+
+    it('refuses a page that is not a whole number from 1', async () => {
+      const response = await list('?page=0');
+      expect(response.statusCode).toBe(400);
+      expect(response.json().error.fields).toHaveProperty('page');
+      expectToMatchContract({ method: 'get', path: gyms }, response);
+    });
   });
 
   describe('not signed in (FR-012)', () => {

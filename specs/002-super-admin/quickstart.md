@@ -31,11 +31,20 @@ npm run lint && npm run typecheck
 3. **Sign in (US1)**: a wrong password and an unknown email show the same message. The right
    details show the gyms page with your name. After 5 wrong passwords for one email, even the
    right one is refused for 15 minutes.
-4. **Add gyms (US2)**: add "Iron Works" and "Barbell Club"; both are listed by name with today's
-   date. Adding " iron works " is refused as already used.
-5. **Remove and restore (US3)**: remove "Barbell Club", cancel, and check it's still listed.
-   Remove it again and confirm; it moves to **Removed** with today's date. Adding "Barbell Club"
-   is refused with a suggestion to restore it. Restore it; it's back in the main list.
+4. **Add gyms (US2)**: with **Add gym** (above the table, at the right), add "Iron Works" and
+   "Barbell Club"; each time the window closes, the gym is in the table with today's date under
+   its name, **Active** counts it, and "… added." disappears after 5 seconds. Adding
+   " iron works " is refused in the window as already used. For pages, add 26 gyms with the
+   loop below; the table shows 25, and **Next** shows the rest.
+
+   ```bash
+   for i in $(seq -w 1 26); do curl -s -b cookies.txt -H 'content-type: application/json' \
+     -d "{\"name\":\"Test Gym $i\"}" http://localhost:5173/api/v1/super-admin/gyms >/dev/null; done
+   ```
+5. **Remove and restore (US3)**: remove "Barbell Club"; the question shows over its row. Cancel,
+   and check it's still listed. Remove it again and confirm; **Active** goes down by one and
+   **Removed** up by one, and **Removed** shows it with today's date. Adding "Barbell Club" is
+   refused with a suggestion to restore it. Restore it; it's back under **Active**.
    **Audit log (FR-021)**: three records for "Barbell Club" (added, removed, restored), each with
    your ID, and nothing for the cancelled removal:
 
