@@ -179,7 +179,33 @@ h2 {
   overflow-wrap: anywhere;
 }
 
-.gym-added {
+.gym-date {
   color: #5b6470;
   font-size: 0.875rem;
+}
+
+.gym .button {
+  flex-basis: 100%;
+}
+
+/* The removal question sits in the gym's row, full width. */
+.confirm {
+  flex-basis: 100%;
+  padding: 0.75rem;
+  background: #fdf3f2;
+  border: 1px solid #b3261e;
+  border-radius: 0.375rem;
+}
+
+.confirm p {
+  margin: 0 0 0.5rem;
+}
+
+.actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.actions .button {
+  flex: 1;
 }

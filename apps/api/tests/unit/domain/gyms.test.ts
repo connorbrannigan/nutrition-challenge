@@ -1,5 +1,5 @@
 import { DomainError } from '../../../src/domain/errors.ts';
-import { parseGymStatus, parseNewGym } from '../../../src/domain/gyms.ts';
+import { parseGymId, parseGymStatus, parseNewGym } from '../../../src/domain/gyms.ts';
 
 function fieldErrors(work: () => unknown): Record<string, string> {
   try {
@@ -45,5 +45,19 @@ describe('gym rules (FR-015, FR-016)', () => {
     it.each(['', 'all', 'ACTIVE', ['active']])('refuses the filter %p', (status) => {
       expect(fieldErrors(() => parseGymStatus(status))).toHaveProperty('status');
     });
+  });
+
+  describe('gym ID', () => {
+    it('accepts a UUID in either case', () => {
+      const id = '7F58D1CD-4906-4600-B756-E869EA38470E';
+      expect(parseGymId(id)).toBe(id);
+    });
+
+    it.each(['not-a-uuid', '', undefined, 42, '7f58d1cd-4906-4600-b756-e869ea38470e-extra'])(
+      'treats %p as not found',
+      (raw) => {
+        expect(() => parseGymId(raw)).toThrow(expect.objectContaining({ code: 'gym_not_found' }));
+      },
+    );
   });
 });

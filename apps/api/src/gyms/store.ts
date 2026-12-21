@@ -29,7 +29,7 @@ export async function addGym(
   db: Database,
   name: string,
   changedBy: string,
-): Promise<Gym | 'name_taken'> {
+): Promise<Gym | 'name_taken' | 'name_taken_by_removed_gym'> {
   try {
     return await db.transaction().execute(async (trx) => {
       const gym = await trx
@@ -50,9 +50,47 @@ export async function addGym(
       return toGym(gym);
     });
   } catch (err) {
-    if ((err as { code?: string }).code === UNIQUE_VIOLATION) return 'name_taken';
-    throw err;
+    if ((err as { code?: string }).code !== UNIQUE_VIOLATION) throw err;
+    const holder = await db
+      .selectFrom('gyms')
+      .select('removed_at')
+      .where(sql<string>`lower(name)`, '=', sql<string>`lower(${name})`)
+      .executeTakeFirst();
+    return holder?.removed_at ? 'name_taken_by_removed_gym' : 'name_taken';
   }
+}
+
+/**
+ * Removes or restores a gym, and records the change in the same transaction (FR-014, FR-021).
+ * The update only matches a gym in the other state, so two at once can't both succeed (R8).
+ */
+export async function changeGymState(
+  db: Database,
+  id: string,
+  to: GymState,
+  changedBy: string,
+): Promise<Gym | 'not_found' | 'unchanged'> {
+  const from: GymState = to === 'removed' ? 'active' : 'removed';
+  const changed = await db.transaction().execute(async (trx) => {
+    const gym = await trx
+      .updateTable('gyms')
+      // now() is the transaction's time, so the removal and its record share it.
+      .set({ removed_at: to === 'removed' ? sql<Date>`now()` : null })
+      .where('id', '=', id)
+      .where('removed_at', from === 'active' ? 'is' : 'is not', null)
+      .returning(columns)
+      .executeTakeFirst();
+    if (gym) {
+      await trx
+        .insertInto('gym_state_changes')
+        .values({ gym_id: id, changed_by: changedBy, old_state: from, new_state: to })
+        .execute();
+    }
+    return gym;
+  });
+  if (changed) return toGym(changed);
+  const exists = await db.selectFrom('gyms').select('id').where('id', '=', id).executeTakeFirst();
+  return exists ? 'unchanged' : 'not_found';
 }
 
 /** Active or removed gyms, by name ignoring case (FR-016). */

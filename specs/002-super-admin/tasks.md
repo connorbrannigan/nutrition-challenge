@@ -128,13 +128,13 @@ them.
 
 ### Tests for User Story 3 (write first, see them fail) ⚠️
 
-- [ ] T031 [P] [US3] Write API tests in `apps/api/tests/integration/gyms-remove-restore.test.ts`: removing gives `200` with `removedAt` set, and the gym leaves the active list and joins the removed list; removing again gives `409` `gym_already_removed`; restoring gives `200` with the gym unchanged apart from `removedAt`; restoring an active gym gives `409` `gym_already_active`; an unknown ID or one that isn't a UUID gives `404`; adding a removed gym's name gives `409` `gym_name_taken_by_removed_gym`; remove then restore writes two state changes in order with the acting super-admins' IDs and `changed_at` equal to the removal time; refused changes write none; both operations give `401` without a valid session; every response matches the contract (US3-3 to US3-7, FR-012, FR-014, FR-021)
-- [ ] T032 [P] [US3] Extend `apps/web/tests/super-admin/GymsPage.test.tsx`: removing asks for confirmation naming the gym; cancelling sends nothing; confirming moves the gym to Removed with its date; Removed lists gyms with a restore button that moves them back; "already removed" shows a message and refreshes the list; the removed-name message suggests restoring (US3-1, US3-2, US3-5, US3-6, FR-017, FR-019)
+- [X] T031 [P] [US3] Write API tests in `apps/api/tests/integration/gyms-remove-restore.test.ts`: removing gives `200` with `removedAt` set, and the gym leaves the active list and joins the removed list; removing again gives `409` `gym_already_removed`; restoring gives `200` with the gym unchanged apart from `removedAt`; restoring an active gym gives `409` `gym_already_active`; an unknown ID or one that isn't a UUID gives `404`; adding a removed gym's name gives `409` `gym_name_taken_by_removed_gym`; remove then restore writes two state changes in order with the acting super-admins' IDs and `changed_at` equal to the removal time; refused changes write none; both operations give `401` without a valid session; every response matches the contract (US3-3 to US3-7, FR-012, FR-014, FR-021)
+- [X] T032 [P] [US3] Extend `apps/web/tests/super-admin/GymsPage.test.tsx`: removing asks for confirmation naming the gym; cancelling sends nothing; confirming moves the gym to Removed with its date; Removed lists gyms with a restore button that moves them back; "already removed" shows a message and refreshes the list; the removed-name message suggests restoring (US3-1, US3-2, US3-5, US3-6, FR-017, FR-019)
 
 ### Implementation for User Story 3
 
-- [ ] T033 [US3] Implement removing and restoring in `apps/api/src/gyms/store.ts` (data-model.md `Gym.removed_at`; state changes as in T028, R8, R14) and the two `POST` routes in `apps/api/src/routes/super-admin-gyms.ts`, to pass T031 (FR-014, FR-021)
-- [ ] T034 [US3] Add confirmation, the Removed view and restoring to `apps/web/src/super-admin/GymsPage.tsx`, to pass T032 (FR-014, FR-017, FR-019)
+- [X] T033 [US3] Implement removing and restoring in `apps/api/src/gyms/store.ts` (data-model.md `Gym.removed_at`; state changes as in T028, R8, R14) and the two `POST` routes in `apps/api/src/routes/super-admin-gyms.ts`, to pass T031 (FR-014, FR-021)
+- [X] T034 [US3] Add confirmation, the Removed view and restoring to `apps/web/src/super-admin/GymsPage.tsx`, to pass T032 (FR-014, FR-017, FR-019)
 - [ ] T035 [US3] Follow step 5 of `specs/002-super-admin/quickstart.md` at 360 px, including the audit log query
 
 **Checkpoint**: The feature is complete locally.

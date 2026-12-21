@@ -51,4 +51,6 @@ export const api = {
   listGyms: (status: 'active' | 'removed') =>
     call<GymList>('GET', `/super-admin/gyms?status=${status}`),
   addGym: (gym: NewGym) => call<Gym>('POST', '/super-admin/gyms', gym),
+  removeGym: (id: string) => call<Gym>('POST', `/super-admin/gyms/${id}/remove`),
+  restoreGym: (id: string) => call<Gym>('POST', `/super-admin/gyms/${id}/restore`),
 };
