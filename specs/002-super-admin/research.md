@@ -202,3 +202,24 @@ reference material: its session and rate-limit designs are reused here in simple
 - **Alternatives considered**: loading every gym and paging in the browser (slows down as gyms
   grow, and the counts would need every removed gym too); cursor pages (no page numbers to show,
   and no way to open the page holding a gym).
+
+## R17. Radix Themes, and light and dark (FR-026)
+
+- **Decision**: the web app uses Radix Themes (`@radix-ui/themes`) for its look and parts: one
+  `<Theme>` around the app, and its Button, TextField, Table, Dialog, Callout, Card and
+  SegmentedControl. Our shared `Field`, `Button` and `Notice` keep their props and become thin
+  wrappers, so pages change little. The Add gym window becomes a Radix `Dialog`, which brings
+  focus trapping. Tables are named with a hidden `<caption>`, because Radix puts `aria-label` on
+  a wrapper, not the table. Our own CSS keeps only layout, and uses Radix colour variables, so
+  both themes work.
+- **Light and dark**: the choice is `light`, `dark` or `device`, kept in `localStorage`
+  (`nc-theme`); `device` follows `prefers-color-scheme`, and changes with it. It is offered on
+  **Your account** only; every page reads it. Moving it to the profile later replaces only where
+  it is kept.
+- **Security policy**: Radix sets inline styles (and adds `<style>` elements, e.g. for scroll
+  areas), which the server's Content-Security-Policy blocked. It gains
+  `style-src 'self' 'unsafe-inline'`. Scripts stay limited to the site's own files, so the
+  injection risk stays with styles, which can't run code.
+- **Alternatives considered**: Radix Colors only, keeping our own components (less of the Radix
+  look, and no Dialog focus trapping); a CSS-in-JS theme switch (another dependency for what a
+  class on the root does).

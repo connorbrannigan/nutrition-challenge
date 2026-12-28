@@ -1,7 +1,9 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 
 import { SuperAdminApp } from '../../src/super-admin/SuperAdminApp.tsx';
+import { ThemeProvider } from '../../src/theme.tsx';
 import { ada, apiError, type FakeAnswer, fakeApi } from '../support/api.ts';
+import { fakeDeviceTheme } from '../support/media.ts';
 
 const SESSION = '/api/v1/super-admin/session';
 const PROFILE = '/api/v1/super-admin/profile';
@@ -9,13 +11,22 @@ const PASSWORD = '/api/v1/super-admin/password';
 
 async function openAccount(routes: Record<string, FakeAnswer[]>) {
   const api = fakeApi({ [`GET ${SESSION}`]: [{ status: 200, body: ada }], ...routes });
-  render(<SuperAdminApp />);
+  render(
+    <ThemeProvider>
+      <SuperAdminApp />
+    </ThemeProvider>,
+  );
   fireEvent.click(await screen.findByRole('button', { name: 'Your account' }));
   return api;
 }
 
 const details = () => screen.getByRole('form', { name: 'Your details' });
 const passwordForm = () => screen.getByRole('form', { name: 'Change password' });
+
+beforeEach(() => {
+  localStorage.clear();
+  fakeDeviceTheme('light');
+});
 
 describe('a super-admin manages their own account (FR-019, FR-022 to FR-024)', () => {
   const originalFetch = globalThis.fetch;
@@ -145,5 +156,41 @@ describe('a super-admin manages their own account (FR-019, FR-022 to FR-024)', (
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(screen.queryByRole('form', { name: 'Your details' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Your account' })).toBeVisible();
+  });
+});
+
+describe('choosing light or dark (US1-16, FR-026)', () => {
+  const originalFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  const shown = () =>
+    document.querySelector('.radix-themes')?.classList.contains('dark') ? 'dark' : 'light';
+  const option = (name: string) =>
+    within(screen.getByRole('radiogroup', { name: 'Theme' })).getByRole('radio', { name });
+
+  it('offers Light, Dark and Match device, with Match device chosen at first', async () => {
+    await openAccount({});
+    expect(option('Match device')).toHaveAttribute('aria-checked', 'true');
+    expect(option('Light')).toHaveAttribute('aria-checked', 'false');
+    expect(option('Dark')).toHaveAttribute('aria-checked', 'false');
+  });
+
+  it('switches every page at once, and keeps the choice in this browser', async () => {
+    await openAccount({});
+    fireEvent.click(option('Dark'));
+    expect(shown()).toBe('dark');
+    expect(option('Dark')).toHaveAttribute('aria-checked', 'true');
+    expect(localStorage.getItem('nc-theme')).toBe('dark');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(shown()).toBe('dark');
+  });
+
+  it('shows a kept choice', async () => {
+    localStorage.setItem('nc-theme', 'light');
+    await openAccount({});
+    expect(option('Light')).toHaveAttribute('aria-checked', 'true');
   });
 });

@@ -1,10 +1,12 @@
 import type { SuperAdmin } from '@nc/contracts';
+import { Card, Flex, Heading, SegmentedControl } from '@radix-ui/themes';
 import { type FormEvent, useId, useState } from 'react';
 
 import { api, type Failure } from '../api.ts';
 import { Button } from '../components/Button.tsx';
 import { Field } from '../components/Field.tsx';
 import { Notice } from '../components/Notice.tsx';
+import { type ThemeChoice, useThemeChoice } from '../theme.tsx';
 
 // Matches FR-005; the API checks it too and has the final say.
 const PASSWORD_RULES =
@@ -44,7 +46,9 @@ function DetailsForm({
 
   return (
     <form aria-labelledby={headingId} onSubmit={submit} noValidate>
-      <h2 id={headingId}>Your details</h2>
+      <Heading as="h2" id={headingId} size="4">
+        Your details
+      </Heading>
       {outcome?.saved && <Notice tone="info">Your details are saved.</Notice>}
       {failure && <Notice tone="error">{failure.message}</Notice>}
       <Field
@@ -100,7 +104,9 @@ function PasswordForm() {
 
   return (
     <form aria-labelledby={headingId} onSubmit={submit} noValidate>
-      <h2 id={headingId}>Change password</h2>
+      <Heading as="h2" id={headingId} size="4">
+        Change password
+      </Heading>
       {outcome?.saved && (
         <Notice tone="info">
           Your password is changed. You&apos;re still signed in here; other devices are signed out.
@@ -131,7 +137,32 @@ function PasswordForm() {
   );
 }
 
-/** A super-admin's own details and password (FR-023, FR-024). */
+/** Light, dark or the device's setting, for every page (FR-026). */
+function ThemeForm() {
+  const headingId = useId();
+  const { choice, setChoice } = useThemeChoice();
+  return (
+    <section aria-labelledby={headingId}>
+      <Flex direction="column" gap="3">
+        <Heading as="h2" id={headingId} size="4">
+          Theme
+        </Heading>
+        <SegmentedControl.Root
+          size="3"
+          aria-label="Theme"
+          value={choice}
+          onValueChange={(value) => setChoice(value as ThemeChoice)}
+        >
+          <SegmentedControl.Item value="light">Light</SegmentedControl.Item>
+          <SegmentedControl.Item value="dark">Dark</SegmentedControl.Item>
+          <SegmentedControl.Item value="device">Match device</SegmentedControl.Item>
+        </SegmentedControl.Root>
+      </Flex>
+    </section>
+  );
+}
+
+/** A super-admin's own details, password and theme (FR-023, FR-024, FR-026). */
 export function AccountPage({
   superAdmin,
   onSaved,
@@ -142,13 +173,24 @@ export function AccountPage({
   onBack: () => void;
 }) {
   return (
-    <>
-      <h1>Your account</h1>
-      <DetailsForm superAdmin={superAdmin} onSaved={onSaved} />
-      <PasswordForm />
-      <Button variant="secondary" onClick={onBack}>
-        Back
-      </Button>
-    </>
+    <Flex direction="column" gap="4">
+      <Heading as="h1" size="6">
+        Your account
+      </Heading>
+      <Card size="3">
+        <DetailsForm superAdmin={superAdmin} onSaved={onSaved} />
+      </Card>
+      <Card size="3">
+        <PasswordForm />
+      </Card>
+      <Card size="3">
+        <ThemeForm />
+      </Card>
+      <div>
+        <Button variant="secondary" onClick={onBack}>
+          Back
+        </Button>
+      </div>
+    </Flex>
   );
 }

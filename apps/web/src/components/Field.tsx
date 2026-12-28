@@ -1,3 +1,4 @@
+import { Button as RadixButton, Flex, Text, TextField } from '@radix-ui/themes';
 import { useId, useState } from 'react';
 
 interface FieldProps {
@@ -33,40 +34,46 @@ export function Field({
     .join(' ');
 
   return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      <div className="field-input">
-        <input
-          id={id}
-          type={isPassword && shown ? 'text' : type}
-          value={value}
-          autoComplete={autoComplete}
-          aria-invalid={error !== undefined}
-          aria-describedby={describedBy || undefined}
-          onChange={(event) => onChange(event.target.value)}
-        />
+    <Flex direction="column" gap="1">
+      <Text as="label" htmlFor={id} size="2" weight="bold">
+        {label}
+      </Text>
+      <TextField.Root
+        id={id}
+        size="3"
+        type={isPassword && shown ? 'text' : type}
+        value={value}
+        autoComplete={autoComplete}
+        color={error !== undefined ? 'red' : undefined}
+        aria-invalid={error !== undefined}
+        aria-describedby={describedBy || undefined}
+        onChange={(event) => onChange(event.target.value)}
+      >
         {isPassword && (
-          <button
-            type="button"
-            className="reveal"
-            aria-label={`${shown ? 'Hide' : 'Show'} password`}
-            aria-pressed={shown}
-            onClick={() => setShown(!shown)}
-          >
-            {shown ? 'Hide' : 'Show'}
-          </button>
+          <TextField.Slot side="right">
+            <RadixButton
+              type="button"
+              size="2"
+              variant="ghost"
+              aria-label={`${shown ? 'Hide' : 'Show'} password`}
+              aria-pressed={shown}
+              onClick={() => setShown(!shown)}
+            >
+              {shown ? 'Hide' : 'Show'}
+            </RadixButton>
+          </TextField.Slot>
         )}
-      </div>
+      </TextField.Root>
       {hint && (
-        <p id={`${id}-hint`} className="field-hint">
+        <Text as="p" id={`${id}-hint`} size="1" color="gray">
           {hint}
-        </p>
+        </Text>
       )}
       {error !== undefined && (
-        <p id={`${id}-error`} className="field-error">
+        <Text as="p" id={`${id}-error`} size="2" color="red">
           {error}
-        </p>
+        </Text>
       )}
-    </div>
+    </Flex>
   );
 }

@@ -152,6 +152,16 @@ them.
 
 ---
 
+### Added 2026-12-28: Radix Themes, and light and dark (US1-15, US1-16, FR-026)
+
+- [X] T052 [P] Write `apps/web/tests/theme.test.tsx`: with no choice, the theme follows the device and changes when the device does; a choice of Light or Dark wins and is kept in `localStorage`; Match device clears it; an unknown stored value is ignored (FR-026, research.md R17)
+- [X] T053 [P] Extend `apps/web/tests/super-admin/AccountPage.test.tsx`: **Your account** offers Light, Dark and Match device, shows the current one, and choosing one switches the theme at once (US1-16, FR-026)
+- [X] T054 Install `@radix-ui/themes`; add `apps/web/src/theme.tsx` (choice, device setting, `<Theme>`) and wrap the app in `apps/web/src/main.tsx`, to pass T052 (FR-026)
+- [X] T055 Rebuild `Field`, `Button` and `Notice` in `apps/web/src/components/`, the status page, sign-in, **Your account** (with the theme choice, to pass T053), the gym table and the Add gym dialog on Radix Themes; trim `apps/web/src/styles.css` to layout with Radix colour variables; every existing page test still passes (FR-019, FR-026)
+- [X] T056 Add `style-src 'self' 'unsafe-inline'` to the Content-Security-Policy in `deploy/Caddyfile` (research.md R17)
+- [X] T057 Check every page at 360 px in light and dark, and with the production build behind Caddy so the security policy applies (US1-15, US1-16, FR-019, FR-026)
+  - **2026-12-28, locally:** the production stack (`deploy/smoke-test.sh`) builds with Radix and passes every check, including a new one that the security policy allows inline styles but doesn't loosen scripts. The sign-in page at 360 px shows in light on a light device and dark on a dark one, with **Show** inside the password field. **Still for you by hand:** the signed-in pages (gym table, Add gym window, row question, **Your account** with the theme choice) in both themes at 360 px; headless Chrome can't sign in.
+
 ## Phase 6: Polish
 
 - [X] T036 Write `apps/api/tests/integration/logs.test.ts`: with a logger writing to memory, run every API operation and the error paths, then check the log holds none of the test's names, emails or passwords; fix anything it finds (FR-018, SC-004, R13)

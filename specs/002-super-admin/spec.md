@@ -83,6 +83,11 @@ home can no longer be reached without signing in again.
 14. **Given** a signed-in super-admin, **When** they give a wrong current password, or a new one
     that breaks the rules, **Then** the password is not changed and they are told why; wrong
     current passwords count toward the sign-in block (FR-010).
+15. **Given** a device set to dark mode, **When** anyone opens any page, **Then** it shows in the
+    dark theme; on a device set to light, the light theme.
+16. **Given** a signed-in super-admin on **Your account**, **When** they choose Light, Dark or
+    Match device, **Then** every page switches at once, and the choice is kept in this browser
+    after a reload or signing out.
 
 ---
 
@@ -241,6 +246,10 @@ Restore it and confirm it is back in the main list.
   and MUST change nothing if cancelled.
 - **FR-025**: Messages that something worked ("<name> added.", "removed.", "restored.") MUST
   disappear after 5 seconds. Messages that something was refused stay until the next action.
+- **FR-026**: Every page MUST be fully readable in a light and a dark theme. Pages MUST follow the
+  device's light or dark setting until a choice is made. A signed-in super-admin MUST be able to
+  choose Light, Dark or Match device on **Your account**; the choice MUST apply to every page at
+  once and be kept in this browser. (Saving it to the profile comes in a later feature.)
 - **FR-021**: Every gym state change (added, removed, restored) MUST be recorded with the ID of the
   super-admin who made it, the old state (none when added), the new state and the time. The
   record MUST be saved together with the change, so neither exists without the other. Records
