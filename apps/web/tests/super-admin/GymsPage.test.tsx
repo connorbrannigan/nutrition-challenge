@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 import { GymsPage } from '../../src/super-admin/GymsPage.tsx';
 import { apiError, type FakeAnswer, fakeApi } from '../support/api.ts';
@@ -216,7 +216,8 @@ describe('the Add gym window (FR-015, FR-019)', () => {
     await openDialog();
     close();
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Add gym' })).toHaveFocus();
+    // Radix moves focus back just after the window closes.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add gym' })).toHaveFocus());
     expect(posts(api)).toEqual([]);
   });
 });

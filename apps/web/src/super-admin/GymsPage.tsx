@@ -1,5 +1,6 @@
 import type { Gym, GymList } from '@nc/contracts';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { Badge, Button as RadixButton, Card, Flex, Heading, Table, Text } from '@radix-ui/themes';
+import { useCallback, useEffect, useId, useState } from 'react';
 
 import { api, type Failure, type GymQuery } from '../api.ts';
 import { Button } from '../components/Button.tsx';
@@ -31,15 +32,17 @@ function RemoveQuestion({
   const questionId = useId();
   return (
     <div role="group" aria-labelledby={questionId} className="row-overlay">
-      <p id={questionId}>Remove {gym.name}?</p>
-      <div className="actions">
+      <Text as="p" id={questionId} weight="bold">
+        Remove {gym.name}?
+      </Text>
+      <Flex gap="2">
         <Button autoFocus onClick={onConfirm}>
           Yes, remove
         </Button>
         <Button variant="secondary" onClick={onCancel}>
           Cancel
         </Button>
-      </div>
+      </Flex>
     </div>
   );
 }
@@ -49,13 +52,15 @@ function GymRow({ gym, onChange }: { gym: Gym; onChange: () => void }) {
   const isRemoved = gym.removedAt !== null;
   const date = gym.removedAt ?? gym.createdAt;
   return (
-    <tr>
+    <Table.Row>
       {/* While asking, one cell spans the row, so the question covers all of it. */}
-      <td className="gym-cell" colSpan={asking ? 2 : undefined}>
-        <span className="gym-name">{gym.name}</span>
-        <span className="gym-date">
+      <Table.Cell className="gym-cell" colSpan={asking ? 2 : undefined}>
+        <Text as="div" weight="bold" className="gym-name">
+          {gym.name}
+        </Text>
+        <Text as="div" size="2" color="gray" className="gym-date">
           {isRemoved ? 'Removed' : 'Added'} <time dateTime={date}>{formatDate(date)}</time>
-        </span>
+        </Text>
         {asking && (
           <RemoveQuestion
             gym={gym}
@@ -66,9 +71,9 @@ function GymRow({ gym, onChange }: { gym: Gym; onChange: () => void }) {
             onCancel={() => setAsking(false)}
           />
         )}
-      </td>
+      </Table.Cell>
       {!asking && (
-        <td className="gym-actions">
+        <Table.Cell className="gym-actions" justify="end">
           {isRemoved ? (
             <Button variant="secondary" aria-label={`Restore ${gym.name}`} onClick={onChange}>
               Restore
@@ -82,9 +87,9 @@ function GymRow({ gym, onChange }: { gym: Gym; onChange: () => void }) {
               Remove
             </Button>
           )}
-        </td>
+        </Table.Cell>
       )}
-    </tr>
+    </Table.Row>
   );
 }
 
@@ -109,9 +114,9 @@ function Pages({
       >
         Previous
       </Button>
-      <span>
+      <Text size="2" color="gray">
         Page {list.page} of {pages}
-      </span>
+      </Text>
       <Button
         variant="secondary"
         aria-label="Next page"
@@ -127,11 +132,9 @@ function Pages({
 /** One table of gyms, active or removed, 25 a page, with adding, removing and restoring (FR-014 to FR-017). */
 export function GymsPage() {
   const headingId = useId();
-  const addButton = useRef<HTMLButtonElement>(null);
   const [query, setQuery] = useState<GymQuery>({ status: 'active', page: 1 });
   const [listing, setListing] = useState<Listing>({ kind: 'loading' });
   const [message, setMessage] = useState<Message>();
-  const [adding, setAdding] = useState(false);
 
   const load = useCallback(async (next: GymQuery) => {
     setQuery(next);
@@ -170,77 +173,80 @@ export function GymsPage() {
     await load({ status: shown?.status ?? query.status, page });
   }
 
-  function closeDialog() {
-    setAdding(false);
-    addButton.current?.focus();
-  }
+  const caption = shown?.status === 'removed' ? 'Removed gyms' : 'Active gyms';
 
   return (
     <section aria-labelledby={headingId}>
-      <div className="table-bar">
-        <h2 id={headingId}>Gyms</h2>
-        <Button ref={addButton} onClick={() => setAdding(true)}>
-          Add gym
-        </Button>
-      </div>
-      {message && <Notice tone={message.tone}>{message.text}</Notice>}
-
-      {listing.kind === 'loading' && <p>Loading gyms…</p>}
-      {listing.kind === 'failed' && (
-        <>
-          <Notice tone="error">{listing.failure.message}</Notice>
-          <Button onClick={() => void load(query)}>Try again</Button>
-        </>
-      )}
-      {shown && (
-        <div className="gym-table">
-          <div className="gym-table-head" role="group" aria-label="Show">
-            {(['active', 'removed'] as const).map((status) => (
-              <button
-                key={status}
-                type="button"
-                className="view"
-                aria-pressed={shown.status === status}
-                onClick={() => void load({ status, page: 1 })}
-              >
-                {status === 'active' ? 'Active' : 'Removed'}{' '}
-                <span className="count">{shown.list.counts[status]}</span>
-              </button>
-            ))}
-          </div>
-          {shown.list.gyms.length === 0 ? (
-            <p className="gym-table-empty">
-              {shown.status === 'active'
-                ? 'No active gyms. Add the first one with Add gym.'
-                : 'No removed gyms.'}
-            </p>
-          ) : (
-            <table aria-label={shown.status === 'active' ? 'Active gyms' : 'Removed gyms'}>
-              <tbody>
-                {shown.list.gyms.map((gym) => (
-                  <GymRow key={gym.id} gym={gym} onChange={() => void changeState(gym)} />
-                ))}
-              </tbody>
-            </table>
-          )}
-          <Pages
-            list={shown.list}
-            status={shown.status}
-            onPage={(next) => void load({ status: shown.status, page: next })}
+      <Flex direction="column" gap="3">
+        <Flex align="center" justify="between" gap="3">
+          <Heading as="h2" id={headingId} size="5">
+            Gyms
+          </Heading>
+          <AddGymDialog
+            onAdded={(gym) => {
+              setMessage({ tone: 'info', text: `${gym.name} added.` });
+              void load({ status: 'active', page: 1, gymId: gym.id });
+            }}
           />
-        </div>
-      )}
+        </Flex>
+        {message && <Notice tone={message.tone}>{message.text}</Notice>}
 
-      {adding && (
-        <AddGymDialog
-          onClose={closeDialog}
-          onAdded={(gym) => {
-            closeDialog();
-            setMessage({ tone: 'info', text: `${gym.name} added.` });
-            void load({ status: 'active', page: 1, gymId: gym.id });
-          }}
-        />
-      )}
+        {listing.kind === 'loading' && <Text as="p">Loading gyms…</Text>}
+        {listing.kind === 'failed' && (
+          <>
+            <Notice tone="error">{listing.failure.message}</Notice>
+            <div>
+              <Button onClick={() => void load(query)}>Try again</Button>
+            </div>
+          </>
+        )}
+        {shown && (
+          <Card size="1" className="gym-table">
+            {/* Counters switch the view, as on GitHub's pull request list (FR-016). */}
+            <Flex gap="1" p="2" className="gym-table-head" role="group" aria-label="Show">
+              {(['active', 'removed'] as const).map((status) => (
+                <RadixButton
+                  key={status}
+                  type="button"
+                  size="2"
+                  variant={shown.status === status ? 'soft' : 'ghost'}
+                  color="gray"
+                  highContrast={shown.status === status}
+                  aria-pressed={shown.status === status}
+                  onClick={() => void load({ status, page: 1 })}
+                >
+                  {status === 'active' ? 'Active' : 'Removed'}{' '}
+                  <Badge radius="full" color="gray">
+                    {shown.list.counts[status]}
+                  </Badge>
+                </RadixButton>
+              ))}
+            </Flex>
+            {shown.list.gyms.length === 0 ? (
+              <Text as="p" color="gray" align="center" className="gym-table-empty">
+                {shown.status === 'active'
+                  ? 'No active gyms. Add the first one with Add gym.'
+                  : 'No removed gyms.'}
+              </Text>
+            ) : (
+              <Table.Root size="2">
+                {/* Radix puts aria-label on a wrapper, so the caption names the table (R17). */}
+                <caption className="visually-hidden">{caption}</caption>
+                <Table.Body>
+                  {shown.list.gyms.map((gym) => (
+                    <GymRow key={gym.id} gym={gym} onChange={() => void changeState(gym)} />
+                  ))}
+                </Table.Body>
+              </Table.Root>
+            )}
+            <Pages
+              list={shown.list}
+              status={shown.status}
+              onPage={(next) => void load({ status: shown.status, page: next })}
+            />
+          </Card>
+        )}
+      </Flex>
     </section>
   );
 }

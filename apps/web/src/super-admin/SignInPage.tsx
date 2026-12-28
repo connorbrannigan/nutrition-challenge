@@ -1,4 +1,5 @@
 import type { SuperAdmin } from '@nc/contracts';
+import { Card, Heading } from '@radix-ui/themes';
 import { type FormEvent, useState } from 'react';
 
 import { api, type Failure } from '../api.ts';
@@ -24,29 +25,33 @@ export function SignInPage({ onSignedIn }: { onSignedIn: (superAdmin: SuperAdmin
 
   return (
     <main>
-      <h1>Nutrition Challenge Management Portal</h1>
-      <form onSubmit={submit} noValidate>
-        {failure && <Notice tone="error">{failure.message}</Notice>}
-        <Field
-          label="Email"
-          type="email"
-          autoComplete="username"
-          value={email}
-          onChange={setEmail}
-          error={failure?.fields?.email}
-        />
-        <Field
-          label="Password"
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={setPassword}
-          error={failure?.fields?.password}
-        />
-        <Button type="submit" disabled={busy}>
-          Sign in
-        </Button>
-      </form>
+      <Heading as="h1" size="6">
+        Nutrition Challenge Management Portal
+      </Heading>
+      <Card size="3">
+        <form onSubmit={submit} noValidate>
+          {failure && <Notice tone="error">{failure.message}</Notice>}
+          <Field
+            label="Email"
+            type="email"
+            autoComplete="username"
+            value={email}
+            onChange={setEmail}
+            error={failure?.fields?.email}
+          />
+          <Field
+            label="Password"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={setPassword}
+            error={failure?.fields?.password}
+          />
+          <Button type="submit" disabled={busy}>
+            Sign in
+          </Button>
+        </form>
+      </Card>
     </main>
   );
 }

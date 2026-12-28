@@ -1,4 +1,5 @@
 import type { SuperAdmin } from '@nc/contracts';
+import { Heading, Text } from '@radix-ui/themes';
 import { useCallback, useEffect, useState } from 'react';
 
 import { api, type Failure } from '../api.ts';
@@ -39,13 +40,17 @@ export function SuperAdminApp() {
     case 'checking':
       return (
         <main>
-          <p role="status">Loading…</p>
+          <Text as="p" role="status">
+            Loading…
+          </Text>
         </main>
       );
     case 'failed':
       return (
         <main>
-          <h1>Nutrition Challenge Management Portal</h1>
+          <Heading as="h1" size="6">
+            Nutrition Challenge Management Portal
+          </Heading>
           <Notice tone="error">{state.failure.message}</Notice>
           <Button onClick={() => void check()}>Try again</Button>
         </main>
@@ -61,9 +66,9 @@ export function SuperAdminApp() {
       return (
         <main>
           <header className="bar">
-            <p>
+            <Text as="p" size="2" color="gray">
               Signed in as {state.superAdmin.firstName} {state.superAdmin.lastName}
-            </p>
+            </Text>
             {state.view === 'home' && (
               <Button variant="secondary" onClick={() => show('account')}>
                 Your account
@@ -81,7 +86,9 @@ export function SuperAdminApp() {
             />
           ) : (
             <>
-              <h1>Nutrition Challenge Management Portal</h1>
+              <Heading as="h1" size="6">
+                Nutrition Challenge Management Portal
+              </Heading>
               <GymsPage />
             </>
           )}

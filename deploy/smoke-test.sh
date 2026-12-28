@@ -60,6 +60,12 @@ pass "web app served for any page path"
 headers=$(fetch -I https://localhost:18443/)
 grep -qi '^strict-transport-security:' <<<"$headers" || fail "security headers"
 pass "security headers"
+# Radix Themes sets inline styles; scripts must stay limited to the site's own files (R17).
+grep -qi "^content-security-policy:.*style-src 'self' 'unsafe-inline'" <<<"$headers" ||
+  fail "security policy allows inline styles"
+grep -qi "^content-security-policy:.*script-src" <<<"$headers" &&
+  fail "security policy must not loosen scripts"
+pass "security policy allows inline styles, not scripts"
 
 redirect=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' http://localhost:18080/)
 # Caddy redirects to the standard HTTPS port; it can't see that the smoke test moved it.

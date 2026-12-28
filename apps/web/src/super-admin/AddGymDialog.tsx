@@ -1,31 +1,17 @@
 import type { Gym } from '@nc/contracts';
-import { type FormEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
+import { Dialog, Flex } from '@radix-ui/themes';
+import { type FormEvent, useState } from 'react';
 
 import { api, type Failure } from '../api.ts';
 import { Button } from '../components/Button.tsx';
 import { Field } from '../components/Field.tsx';
 import { Notice } from '../components/Notice.tsx';
 
-/**
- * The Add gym window (FR-015, research.md R12). Our own, not <dialog>, which jsdom can't open.
- * A refusal keeps it open with what was typed.
- */
-export function AddGymDialog({
-  onAdded,
-  onClose,
-}: {
-  onAdded: (gym: Gym) => void;
-  onClose: () => void;
-}) {
-  const headingId = useId();
-  const windowRef = useRef<HTMLDivElement>(null);
+/** The form inside the window; it starts empty each time the window opens. */
+function AddGymForm({ onAdded }: { onAdded: (gym: Gym) => void }) {
   const [name, setName] = useState('');
   const [failure, setFailure] = useState<Failure>();
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    windowRef.current?.querySelector('input')?.focus();
-  }, []);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -36,34 +22,44 @@ export function AddGymDialog({
     else setFailure(result.error);
   }
 
-  const closeOnEscape = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') onClose();
-  };
-
   return (
-    <div className="dialog-backdrop">
-      <div
-        ref={windowRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={headingId}
-        className="dialog"
-        onKeyDown={closeOnEscape}
-      >
-        <form onSubmit={submit} noValidate>
-          <h2 id={headingId}>Add a gym</h2>
-          {failure && <Notice tone="error">{failure.message}</Notice>}
-          <Field label="Gym name" value={name} onChange={setName} error={failure?.fields?.name} />
-          <div className="actions">
-            <Button type="submit" disabled={busy}>
-              Save
-            </Button>
-            <Button variant="secondary" onClick={onClose}>
-              Cancel
-            </Button>
-          </div>
-        </form>
-      </div>
-    </div>
+    <form onSubmit={submit} noValidate>
+      <Flex direction="column" gap="3">
+        {failure && <Notice tone="error">{failure.message}</Notice>}
+        <Field label="Gym name" value={name} onChange={setName} error={failure?.fields?.name} />
+        <Flex gap="3" justify="end">
+          <Dialog.Close>
+            <Button variant="secondary">Cancel</Button>
+          </Dialog.Close>
+          <Button type="submit" disabled={busy}>
+            Save
+          </Button>
+        </Flex>
+      </Flex>
+    </form>
+  );
+}
+
+/**
+ * The Add gym button and its window (FR-015, research.md R12, R17). Radix traps focus inside,
+ * closes on Escape or Cancel, and returns focus to the button. A refusal keeps it open.
+ */
+export function AddGymDialog({ onAdded }: { onAdded: (gym: Gym) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Dialog.Root open={open} onOpenChange={setOpen}>
+      <Dialog.Trigger>
+        <Button>Add gym</Button>
+      </Dialog.Trigger>
+      <Dialog.Content maxWidth="28rem" aria-modal="true" aria-describedby={undefined}>
+        <Dialog.Title>Add a gym</Dialog.Title>
+        <AddGymForm
+          onAdded={(gym) => {
+            setOpen(false);
+            onAdded(gym);
+          }}
+        />
+      </Dialog.Content>
+    </Dialog.Root>
   );
 }

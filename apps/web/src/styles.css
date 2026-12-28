@@ -1,252 +1,69 @@
-/* Designed for a 360 px wide phone first (Constitution VI). */
-:root {
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
-  color: #1b1f23;
-  background: #ffffff;
-}
-
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
+/*
+ * Layout only: colours, type and controls come from Radix Themes, and any colour here uses its
+ * variables, so the light and dark themes both work (FR-026, research.md R17). Designed for a
+ * 360 px wide phone first (Constitution VI).
+ */
 body {
   margin: 0;
 }
 
 main {
+  display: grid;
+  gap: 1rem;
   max-width: 40rem;
   margin: 0 auto;
   padding: 1.5rem 1rem;
 }
 
-h1 {
-  margin: 0 0 1rem;
-  font-size: 1.5rem;
-  line-height: 1.25;
-}
-
-.status {
-  margin: 0;
-  padding: 1rem;
-  border-left: 0.25rem solid #5b6470;
-  background: #f4f6f8;
-}
-
-.working {
-  border-color: #1f6f50;
-}
-
-.database-unavailable,
-.api-unavailable {
-  border-color: #b42318;
-}
-
-/* Shared components (Constitution VI): sized for thumbs on a 360 px screen. */
 form {
   display: grid;
   gap: 1rem;
 }
 
-.field {
-  display: grid;
-  gap: 0.25rem;
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-.field label {
-  font-weight: 600;
-}
-
-.field-input {
-  display: flex;
-}
-
-.field input {
-  flex: 1;
-  min-width: 0;
-  font: inherit;
-  padding: 0.75rem;
-  border: 1px solid #5b6470;
-  border-radius: 0.375rem;
-}
-
-/* Show/Hide sits inside the field's right edge (FR-022). */
-.field .reveal {
-  font: inherit;
-  min-width: 4rem;
-  margin-left: -1px;
-  padding: 0 0.75rem;
-  color: #1b4f8a;
-  background: #f4f6f8;
-  border: 1px solid #5b6470;
-  border-radius: 0 0.375rem 0.375rem 0;
-  cursor: pointer;
-}
-
-.field-input:has(.reveal) input {
-  border-radius: 0.375rem 0 0 0.375rem;
-}
-
-.field-hint {
-  margin: 0;
-  color: #5b6470;
-  font-size: 0.875rem;
-}
-
-h2 {
-  margin: 1.5rem 0 0;
-  font-size: 1.25rem;
-}
-
-.field input[aria-invalid='true'] {
-  border-color: #b42318;
-}
-
-.field-error {
-  margin: 0;
-  color: #b42318;
-}
-
-.button {
-  font: inherit;
-  font-weight: 600;
-  min-height: 2.75rem;
-  padding: 0.5rem 1rem;
-  border: 1px solid #1b4f8a;
-  border-radius: 0.375rem;
-  cursor: pointer;
-}
-
-.button.primary {
-  color: #ffffff;
-  background: #1b4f8a;
-}
-
-.button.secondary {
-  color: #1b4f8a;
-  background: #ffffff;
-}
-
-.button:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.notice {
-  padding: 0.75rem 1rem;
-  border-left: 0.25rem solid #5b6470;
-  background: #f4f6f8;
-}
-
-.notice.error {
-  border-color: #b42318;
-  background: #fef3f2;
-}
-
+/* Signed-in header: who you are, then the buttons. */
 .bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 0.5rem;
-  margin-bottom: 1rem;
 }
 
 .bar p {
+  flex: 1 1 100%;
   margin: 0;
 }
 
 /* Gym table (FR-016): GitHub-style box, counters in its header switch the view. */
-.table-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-top: 1.5rem;
-}
-
-.table-bar h2 {
-  margin: 0;
-}
-
 .gym-table {
-  margin-top: 0.75rem;
-  border: 1px solid #d5dae0;
-  border-radius: 0.375rem;
-  overflow: hidden;
+  padding: 0;
 }
 
 .gym-table-head {
-  display: flex;
-  gap: 0.25rem;
-  padding: 0.5rem;
-  background: #f4f6f8;
-  border-bottom: 1px solid #d5dae0;
+  border-bottom: 1px solid var(--gray-a5);
+  background: var(--gray-a2);
 }
 
-.view {
-  font: inherit;
-  padding: 0.5rem 0.75rem;
-  color: #5b6470;
-  background: none;
-  border: 0;
-  border-radius: 0.375rem;
-  cursor: pointer;
+.gym-name {
+  overflow-wrap: anywhere;
 }
 
-.view[aria-pressed='true'] {
-  color: #1b1f24;
-  font-weight: 600;
-}
-
-.view .count {
-  display: inline-block;
-  min-width: 1.5rem;
-  margin-left: 0.25rem;
-  padding: 0 0.4rem;
-  background: #e1e5ea;
-  border-radius: 1rem;
-  font-size: 0.875rem;
-  text-align: center;
-}
-
-.gym-table table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.gym-table tr + tr td {
-  border-top: 1px solid #d5dae0;
-}
-
-.gym-table td {
-  padding: 0.75rem;
-  vertical-align: middle;
+.gym-actions {
+  width: 1%;
+  white-space: nowrap;
 }
 
 /* Holds the removal question, which covers the whole row. */
 .gym-cell {
   position: relative;
-}
-
-.gym-name {
-  display: block;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.gym-date {
-  display: block;
-  color: #5b6470;
-  font-size: 0.875rem;
-}
-
-.gym-actions {
-  width: 1%;
-  text-align: right;
-  white-space: nowrap;
 }
 
 .row-overlay {
@@ -258,21 +75,18 @@ h2 {
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0 0.75rem;
-  background: #fdf3f2;
-  border-left: 4px solid #b3261e;
+  background: var(--red-3);
+  border-left: 4px solid var(--red-9);
 }
 
 .row-overlay p {
   margin: 0;
-  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .gym-table-empty {
   margin: 0;
   padding: 1.5rem 0.75rem;
-  color: #5b6470;
-  text-align: center;
 }
 
 .pages {
@@ -281,35 +95,5 @@ h2 {
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.5rem;
-  border-top: 1px solid #d5dae0;
-}
-
-.actions {
-  display: flex;
-  gap: 0.5rem;
-}
-
-/* Add gym window: centered over a dimmed page; full width on a phone. */
-.dialog-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 10;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding: 4rem 1rem 1rem;
-  background: rgb(0 0 0 / 40%);
-}
-
-.dialog {
-  width: 100%;
-  max-width: 28rem;
-  padding: 1rem;
-  background: #fff;
-  border-radius: 0.5rem;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 20%);
-}
-
-.dialog h2 {
-  margin-top: 0;
+  border-top: 1px solid var(--gray-a5);
 }
